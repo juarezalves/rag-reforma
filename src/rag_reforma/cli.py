@@ -1,6 +1,6 @@
 """Linha de comando do rag-reforma.
 
-Comandos: baixar, processar, perguntar, avaliar, gerar-exemplos e demo.
+Comandos: baixar, importar, processar, perguntar, avaliar, gerar-exemplos e demo.
 """
 
 from __future__ import annotations
@@ -10,7 +10,9 @@ import json
 import logging
 import subprocess
 import sys
+import warnings
 from datetime import UTC, datetime
+from pathlib import Path
 
 from rag_reforma.config import PROJECT_ROOT, get_settings
 from rag_reforma.fontes import load_sources
@@ -25,11 +27,34 @@ def _print_answer(result: dict) -> None:
 
 
 def _baixar(args) -> None:
-    from rag_reforma.ingest.pipeline import download
+    from rag_reforma.ingest.pipeline import download, raw_path
 
     s = get_settings()
-    for source_id, status in download(load_sources(s.sources_file), s.raw_dir, args.forcar).items():
-        print(f"{source_id}: {status}")
+    sources = load_sources(s.sources_file)
+    status = download(sources, s.raw_dir, args.forcar)
+    for source_id, line in status.items():
+        print(f"{source_id}: {line}")
+    failed = [src for src in sources if status.get(src.id, "").startswith("FALHOU")]
+    if failed:
+        print('\nPlano B: abra cada link no navegador, salve com Ctrl+S ("Página da Web, somente')
+        print('HTML") e rode `rag-reforma importar <fonte> <arquivo>`:')
+        for src in failed:
+            print(f"  {src.id}: {src.url}")
+            print(f"      rag-reforma importar {src.id} caminho/do/arquivo.htm")
+            print(f"      (ou salve direto como {raw_path(s.raw_dir, src)})")
+
+
+def _importar(args) -> None:
+    from rag_reforma.ingest.pipeline import DownloadError, import_file
+
+    s = get_settings()
+    sources = {src.id: src for src in load_sources(s.sources_file)}
+    if args.fonte not in sources:
+        sys.exit(f"Fonte desconhecida: {args.fonte}. Use uma de: {', '.join(sources)}")
+    try:
+        print(f"{args.fonte}: {import_file(s.raw_dir, sources[args.fonte], Path(args.arquivo))}")
+    except (DownloadError, FileNotFoundError) as exc:
+        sys.exit(str(exc))
 
 
 def _processar(args) -> None:
@@ -100,12 +125,24 @@ def _demo(args) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
+    # Aviso do langchain-core no Python 3.14 sobre o Pydantic V1: não afeta o projeto, que
+    # usa só o Pydantic 2.
+    warnings.filterwarnings("ignore", message=".*Pydantic V1 functionality.*")
+    # No Git Bash do Windows a saída pode não ser UTF-8: um acento não pode derrubar o comando.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(prog="rag-reforma", description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("baixar", help="baixa as normas do site do Planalto para data/raw/")
     p.add_argument("--forcar", action="store_true", help="baixa de novo mesmo se já existir")
     p.set_defaults(func=_baixar)
+
+    p = sub.add_parser("importar", help="usa um HTML salvo pelo navegador no lugar do download")
+    p.add_argument("fonte", help="id da fonte em data/fontes.yaml (lc214, ec132, lc227)")
+    p.add_argument("arquivo", help="caminho do .htm/.html salvo com Ctrl+S")
+    p.set_defaults(func=_importar)
 
     p = sub.add_parser("processar", help="gera data/corpus/*.jsonl a partir do HTML baixado")
     p.set_defaults(func=_processar)

@@ -119,12 +119,24 @@ python -m venv .venv && source .venv/bin/activate
 pip install -e ".[gemini,modelos,demo,dev]"   # ou [groq] no lugar de [gemini]
 cp .env.example .env                          # defina LLM_MODEL e a chave gratuita
 
-rag-reforma baixar          # baixa as normas do Planalto para data/raw/
+rag-reforma baixar          # baixa as normas do Planalto para data/raw/ (plano B abaixo)
 rag-reforma processar       # gera data/corpus/*.jsonl e mostra artigos por fonte
 rag-reforma perguntar "Em 2026 já vou ter que pagar IBS e CBS de verdade?"
 rag-reforma perguntar --trechos "Quem é nanoempreendedor?"   # sem modelo
 rag-reforma demo            # abre a demo no navegador
 ```
+
+Se o `baixar` falhar numa fonte (o site do Planalto às vezes derruba a conexão de programas,
+com erro como `WinError 10054`), ele tenta de novo com espera, segue para as outras fontes e
+mostra o plano B: abrir o link no navegador, salvar com Ctrl+S ("Página da Web, somente
+HTML") e importar o arquivo.
+
+```bash
+rag-reforma importar lc214 ~/Downloads/Lcp214compilado.htm
+```
+
+O `importar` confere se o arquivo é mesmo o texto da lei e registra a data e o hash, como
+o download.
 
 O `processar` mostra, por fonte, quantos artigos leu, o último artigo, os saltos na
 numeração (artigos revogados ou vetados por inteiro somem) e quantos caracteres de texto

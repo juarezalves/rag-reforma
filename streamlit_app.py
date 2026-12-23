@@ -9,8 +9,12 @@ from __future__ import annotations
 import json
 import logging
 import os
+import warnings
 
 import streamlit as st
+
+# Aviso do langchain-core no Python 3.14 sobre o Pydantic V1; o projeto usa só o Pydantic 2.
+warnings.filterwarnings("ignore", message=".*Pydantic V1 functionality.*")
 
 st.set_page_config(page_title="Reforma tributária: tira-dúvidas com a lei", page_icon="⚖️")
 

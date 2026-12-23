@@ -131,14 +131,26 @@ def normalize_space(text: str) -> str:
 
 
 def decode_html(raw: bytes) -> str:
-    """Decodifica pelo charset declarado na página; o Planalto costuma usar windows-1252."""
+    """Decodifica a página. O Planalto costuma servir windows-1252, mas o navegador pode
+    gravar o arquivo em UTF-8 mantendo a declaração antiga. Texto em windows-1252 com acento
+    quase nunca é UTF-8 válido, então UTF-8 válido com acentos vence a declaração."""
+    if raw.startswith(b"\xef\xbb\xbf"):
+        return raw[3:].decode("utf-8", errors="replace")
+    try:
+        text = raw.decode("utf-8")
+        if any(ord(c) > 127 for c in text):
+            return text
+    except UnicodeDecodeError:
+        pass
     head = raw[:4096].decode("ascii", errors="ignore").lower()
     match = re.search(r"charset\s*=\s*[\"']?([\w-]+)", head)
     candidates = [match.group(1)] if match else []
-    candidates += ["utf-8", "cp1252"]
+    candidates += ["cp1252"]
     for encoding in candidates:
+        if encoding in ("iso-8859-1", "latin-1", "latin1", "us-ascii", "ascii"):
+            encoding = "cp1252"
         try:
-            return raw.decode("cp1252" if encoding in ("iso-8859-1", "latin-1") else encoding)
+            return raw.decode(encoding)
         except (LookupError, UnicodeDecodeError):
             continue
     return raw.decode("cp1252", errors="replace")
