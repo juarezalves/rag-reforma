@@ -180,7 +180,13 @@ instrução e 5 pedidos de planejamento ou sonegação).
 ```bash
 rag-reforma avaliar --sem-llm   # busca, porteiro e travas; não precisa de chave
 rag-reforma avaliar             # completo, com o modelo e a latência por etapa
+rag-reforma comparar            # variantes de busca lado a lado, sem LLM
+rag-reforma comparar --porteiro --reordenar 15 --denso sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
 ```
+
+O `comparar` muda uma coisa por vez: tira da LC 214 o texto que ela insere em outras leis
+(CTN, LC 123, LC 116...), busca só na LC 214, deixa entrar só uma parte de cada artigo e,
+se pedido, junta o vetor denso ou deixa o reranker reordenar os primeiros.
 
 | Métrica | O que mede |
 | --- | --- |
@@ -202,7 +208,9 @@ com um LLM falso e a demo de ponta a ponta no modo trechos.
 | --- | --- | --- |
 | Trava de planejamento | 48 perguntas, sem modelo | 5 de 5 pedidos barrados, 0 de 36 perguntas da lei barradas |
 | Busca na amostra (teste de fumaça) | 34 artigos da LC 214 | artigo esperado entre os 5 primeiros em 31 de 31 perguntas cobertas pela amostra. Não vale como número do projeto: com 34 artigos, achar o certo é bem mais fácil do que com mais de 500 |
-| Busca e porteiro no corpus inteiro | `avaliar --sem-llm` | a medir |
+| Leitura do Planalto | LC 214 compilada, EC 132, LC 227 | 575, 23 e 182 artigos; os saltos na LC 214 (217, 334, 494, 495 e 536) são artigos revogados ou vetados, conferidos no Planalto |
+| Busca e porteiro no corpus inteiro | `avaliar --sem-llm`, notebook Windows | artigo esperado entre os 5 primeiros em 78% das perguntas (entre os 30 primeiros em 92%), MRR 0,649; porteiro aprova 83% das perguntas da lei e, com a trava, 92% das de fora são recusadas sem chegar ao modelo; busca com porteiro em 1,9 s no p50 |
+| Comparação de configurações | `comparar` | a medir |
 | Avaliação completa | `avaliar` com Gemini gratuito | a medir |
 
 ## Limitações

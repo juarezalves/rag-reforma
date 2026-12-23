@@ -95,6 +95,9 @@ def get_retriever() -> Retriever:
         retrieve_k=settings.retrieve_k,
         top_n=settings.top_n,
         min_relevance=settings.gate_min_relevance if settings.uses_reranker else 0.0,
+        max_per_article=settings.max_per_article,
+        source_ids=settings.source_ids,
+        rerank_candidates=settings.rerank_candidates if settings.uses_reranker else 0,
     )
 
 

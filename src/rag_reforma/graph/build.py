@@ -84,10 +84,22 @@ class Retriever:
     retrieve_k: int = 30
     top_n: int = 5
     min_relevance: float = 0.05
+    max_per_article: int = 0
+    source_ids: tuple[str, ...] = ()
+    rerank_candidates: int = 0  # >0: o reranker reordena os N primeiros (modo completo)
 
     def search(self, query: str) -> tuple[str, list[Hit]]:
         sparse_query = self.glossary.expand(query)
-        return sparse_query, self.index.search(query, sparse_query=sparse_query, k=self.retrieve_k)
+        hits = self.index.search(
+            query,
+            sparse_query=sparse_query,
+            k=self.retrieve_k,
+            max_per_article=self.max_per_article,
+            source_ids=self.source_ids or None,
+        )
+        if self.rerank_candidates and hasattr(self.gate, "rerank"):
+            hits = self.gate.rerank(query, hits, self.rerank_candidates)
+        return sparse_query, hits
 
     def judge(self, query: str, candidates: list[Hit]) -> tuple[float, list[Hit]]:
         score = self.gate.relevance(query, candidates)

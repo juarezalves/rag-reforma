@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     dense_model: str = "nenhum"
     onnx_threads: int | None = None
     top_n: int = 5
+    # Quantas partes do mesmo artigo podem entrar na busca (0 = sem limite).
+    max_per_article: int = 0
+    # Normas usadas na busca, separadas por vírgula (vazio = todas as do corpus).
+    search_sources: str = ""
 
     # Relevância. Como no rag-acai, o reranker é só o porteiro: a ordem é a da busca, e ele
     # pontua os GATE_K primeiros trechos para decidir se há base na lei para responder.
@@ -46,6 +50,8 @@ class Settings(BaseSettings):
     gate_min_relevance: float = 0.05
     reranker_threads: int | None = 4
     rerank_max_chars: int = 600
+    # >0: além de porteiro, o reranker reordena os N primeiros trechos (mais lento).
+    rerank_candidates: int = 0
 
     # Reescrita da pergunta pelo LLM quando o porteiro barra, com trava para fora do tema.
     max_rewrites: int = 1
@@ -66,6 +72,10 @@ class Settings(BaseSettings):
     @property
     def uses_reranker(self) -> bool:
         return self.reranker_model.strip().lower() not in NENHUM
+
+    @property
+    def source_ids(self) -> tuple[str, ...]:
+        return tuple(x.strip() for x in self.search_sources.split(",") if x.strip())
 
     @property
     def uses_dense(self) -> bool:

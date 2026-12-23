@@ -1,6 +1,6 @@
 """Linha de comando do rag-reforma.
 
-Comandos: baixar, importar, processar, perguntar, avaliar, gerar-exemplos e demo.
+Comandos: baixar, importar, processar, perguntar, avaliar, comparar, gerar-exemplos e demo.
 """
 
 from __future__ import annotations
@@ -90,6 +90,38 @@ def _avaliar(args) -> None:
         mode = "completo"
     path = save_report(report, PROJECT_ROOT / "eval" / "resultados", mode)
     print(json.dumps(report["resumo"], indent=2, ensure_ascii=False))
+    if args.sem_llm:
+        from rag_reforma.evaluation.compare import misses
+
+        print("\nArtigo esperado fora dos 5 primeiros:")
+        for m in misses(report):
+            print(f"  {m['id']}: posição em 30 = {m['posicao_em_30']}; veio {m['encontrados']}")
+    print(f"\nRelatório completo: {path.relative_to(PROJECT_ROOT)}")
+
+
+def _comparar(args) -> None:
+    from rag_reforma.evaluation.compare import compare, format_table, misses
+    from rag_reforma.evaluation.dataset import load_dataset
+    from rag_reforma.evaluation.run import save_report
+    from rag_reforma.service import make_gate
+
+    s = get_settings()
+    items = load_dataset(PROJECT_ROOT / "eval" / "perguntas.yaml")
+    gate = make_gate(s) if (args.porteiro or args.reordenar) and s.uses_reranker else None
+    result = compare(
+        items,
+        s,
+        load_sources(s.sources_file),
+        gate=gate,
+        dense_model=args.denso,
+        rerank_candidates=args.reordenar,
+    )
+    print(format_table(result))
+    best = result["variantes"][result["melhor"]]
+    print(f"\n* melhor: {result['melhor']}. Artigo esperado fora dos 5 primeiros:")
+    for m in misses(best):
+        print(f"  {m['id']}: posição em 30 = {m['posicao_em_30']}; veio {m['encontrados']}")
+    path = save_report(result, PROJECT_ROOT / "eval" / "resultados", "comparar")
     print(f"\nRelatório completo: {path.relative_to(PROJECT_ROOT)}")
 
 
@@ -156,6 +188,12 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--sem-llm", action="store_true", help="só busca, porteiro e travas")
     p.add_argument("--limite", type=int, default=0, help="avalia só as N primeiras perguntas")
     p.set_defaults(func=_avaliar)
+
+    p = sub.add_parser("comparar", help="compara configurações de busca, sem LLM")
+    p.add_argument("--porteiro", action="store_true", help="mede também o porteiro (mais lento)")
+    p.add_argument("--denso", default=None, help="modelo denso do fastembed para testar junto")
+    p.add_argument("--reordenar", type=int, default=0, help="reranker reordena os N primeiros")
+    p.set_defaults(func=_comparar)
 
     p = sub.add_parser("gerar-exemplos", help="grava as respostas prontas da demo")
     p.set_defaults(func=_gerar_exemplos)

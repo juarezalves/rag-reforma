@@ -51,7 +51,35 @@ class SearchIndex:
     def __len__(self) -> int:
         return len(self.chunks)
 
-    def search(self, query: str, sparse_query: str | None = None, k: int = 30) -> list[Hit]:
+    def search(
+        self,
+        query: str,
+        sparse_query: str | None = None,
+        k: int = 30,
+        max_per_article: int = 0,
+        source_ids: Sequence[str] | None = None,
+    ) -> list[Hit]:
+        """Busca. `max_per_article` limita quantas partes do mesmo artigo entram (0 = sem
+        limite): um artigo longo, dividido em partes, não pode ocupar os 5 lugares sozinho.
+        `source_ids` restringe a busca a algumas normas."""
+        allowed = set(source_ids) if source_ids else None
+        pool = k * 4 if (max_per_article or allowed) else k
+        hits = self._rank(query, sparse_query, pool)
+        out: list[Hit] = []
+        per_article: dict[str, int] = {}
+        for hit in hits:
+            if allowed and hit.chunk.source_id not in allowed:
+                continue
+            key = f"{hit.chunk.source_id}:{hit.chunk.artigo}"
+            if max_per_article and per_article.get(key, 0) >= max_per_article:
+                continue
+            per_article[key] = per_article.get(key, 0) + 1
+            out.append(hit)
+            if len(out) == k:
+                break
+        return out
+
+    def _rank(self, query: str, sparse_query: str | None, k: int) -> list[Hit]:
         lexical = self.bm25.top(sparse_query or query, k)
         if self.dense is None or not self.vectors:
             return [Hit(self.chunks[i], s, bm25=s) for i, s in lexical]
@@ -92,6 +120,10 @@ class RerankerGate:
     A ordem dos trechos que vão para o LLM continua a da busca. No rag-acai, medido num
     notebook só com CPU, esse arranjo separou as perguntas fora do escopo a uma fração do
     custo de reordenar tudo (0,8 s contra 3,2 s), e respondeu mais perguntas legítimas.
+
+    `rerank` reordena os N primeiros pela nota do cross-encoder (modo completo). As notas
+    ficam em cache por pergunta e trecho, para a comparação de configurações não pagar duas
+    vezes o mesmo par.
     """
 
     def __init__(
@@ -106,14 +138,25 @@ class RerankerGate:
         self._model = TextCrossEncoder(model_name, threads=threads)
         self.gate_k = gate_k
         self.max_chars = max_chars
+        self._cache: dict[tuple[str, str], float] = {}
+
+    def scores(self, query: str, hits: Sequence[Hit]) -> list[float]:
+        missing = [h for h in hits if (query, h.chunk.id) not in self._cache]
+        if missing:
+            texts = [h.chunk.search_text[: self.max_chars] for h in missing]
+            logits = list(self._model.rerank(query, texts, batch_size=min(len(texts), 16)))
+            for h, x in zip(missing, logits, strict=True):
+                self._cache[(query, h.chunk.id)] = sigmoid(x)
+        return [self._cache[(query, h.chunk.id)] for h in hits]
 
     def relevance(self, query: str, hits: Sequence[Hit]) -> float:
         judged = hits[: self.gate_k]
-        if not judged:
-            return 0.0
-        texts = [h.chunk.search_text[: self.max_chars] for h in judged]
-        logits = list(self._model.rerank(query, texts, batch_size=len(texts)))
-        return max(sigmoid(x) for x in logits)
+        return max(self.scores(query, judged), default=0.0)
+
+    def rerank(self, query: str, hits: Sequence[Hit], n: int) -> list[Hit]:
+        head, tail = list(hits[:n]), list(hits[n:])
+        scored = sorted(zip(self.scores(query, head), head, strict=True), key=lambda x: -x[0])
+        return [h for _, h in scored] + tail
 
 
 class FastEmbedDense:
