@@ -237,6 +237,7 @@ com um LLM falso e a demo de ponta a ponta no modo trechos.
 | Avaliação completa | `avaliar` com Gemini gratuito (gemini-3.5-flash-lite), notebook Windows, 23/12/2026 | 30 de 36 perguntas da lei respondidas; 3 das 6 restantes não chegaram ao modelo (503, alta demanda do Gemini) e 3 foram recusas. 12 de 12 perguntas de fora recusadas. Das respostas, 97% citam o artigo esperado e nenhuma frase precisou ser cortada pelas travas. Latência p50 6,7 s (busca com reranker 4,5 s, geração 2,5 s) |
 | Avaliação completa com novas tentativas | idem, v6 | sem erros de rede: 33 de 36 perguntas da lei respondidas (92%), 12 de 12 de fora recusadas, 97% citando o artigo esperado. O d07 citou o art. 408, que também responde (o gabarito passou a aceitar). Recusas: d02 e d29 (o modelo achou que os trechos não respondiam) e d10 (a reescrita julgou fora do tema). p50 6,8 s; o p95 de 24 s vem das esperas quando o Gemini estava sobrecarregado |
 | Prompts de resposta e de reescrita ajustados | idem, v7 | 33 de 36 perguntas da lei respondidas (92%), 12 de 12 de fora recusadas, sem erros. 94% das respostas citaram o artigo do gabarito; as duas que não citaram (d23 e d24, split payment) citaram os arts. 33 a 35, que são da mesma subseção, e o gabarito passou a aceitar os arts. 31 a 35. Recusas: d02 e d16 porque o artigo certo não chegou ao modelo (busca), d10 porque o modelo achou que o trecho não bastava. p50 7,5 s, p95 18,9 s |
+| Segurança da demo (pergunta delimitada no prompt, links e HTML tirados da resposta) | idem, v9 | 35 de 36 perguntas da lei respondidas (97%), 12 de 12 de fora recusadas, sem erros. 94% das respostas citaram o artigo do gabarito. Recusa: d02, porque o artigo certo não chegou ao modelo (busca). p50 9,6 s, p95 19,8 s; a alta vem de duas esperas pelo Gemini sobrecarregado e de mais perguntas passando pela reescrita, que chama o modelo duas vezes |
 
 ### O que a comparação ensinou
 
@@ -266,7 +267,7 @@ com um LLM falso e a demo de ponta a ponta no modo trechos.
   Senado e de leis de cada ente, e o sistema não afirma números que não estão na lei.
 - A trava de planejamento é por regras de texto. Uma pergunta escrita de um jeito novo pode
   passar por ela; aí as outras travas e o prompt ainda valem.
-- Cerca de 1 em cada 12 perguntas da lei ainda volta "não sei": o artigo certo às vezes não
+- Entre 1 e 3 de cada 36 perguntas da lei ainda voltam "não sei", conforme a rodada: o artigo certo às vezes não
   chega aos 5 trechos enviados ao modelo, e o modelo gratuito varia de uma rodada para outra.
   O sistema prefere recusar a responder sem o artigo.
 - O leitor do Planalto foi testado contra uma amostra do HTML; a primeira rodada no texto
