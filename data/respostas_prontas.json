@@ -1,0 +1,143 @@
+{
+  "gerado_em": "2026-12-23T16:18:25+00:00",
+  "modelo": "google_genai:gemini-3.5-flash-lite",
+  "respostas": [
+    {
+      "pergunta": "Em 2026 eu continuo pagando PIS e Cofins normalmente?",
+      "resposta": "Sim, quem cumpre as regras exigidas fica dispensado de recolher o IBS e a CBS em 2026, mas continua obrigado a pagar integralmente o PIS e a Cofins [5]. \nPara saber se essa é a melhor opção para o seu caso específico, sugiro falar com um contador.",
+      "status": "answered",
+      "modo": "completo",
+      "fontes": [
+        {
+          "number": 5,
+          "source_id": "lc214",
+          "rotulo": "LC 214/2025, art. 348",
+          "sigla": "LC 214/2025",
+          "artigo": "348",
+          "caminho": "LIVRO I – DO IMPOSTO SOBRE BENS E SERVIÇOS (IBS) E DA CONTRIBUIÇÃO SOCIAL SOBRE BENS E SERVIÇOS (CBS) > TÍTULO VIII – DA TRANSIÇÃO PARA O IBS E PARA A CBS > CAPÍTULO I – DA FIXAÇÃO DAS ALÍQUOTAS DURANTE A TRANSIÇÃO > Seção III – Disposições Comuns ao IBS e à CBS em 2026",
+          "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214compilado.htm#art348",
+          "trecho": "Art. 348. Em relação aos fatos geradores ocorridos de 1º de janeiro a 31 de dezembro de 2026:\nI - o montante recolhido do IBS e da CBS será compensado com o valor devido, no mesmo período de apuração, das contribuições previstas no art. 195, inciso I, alínea “b”, e inciso IV, e da contribuição para o PIS a que se refere o art. 239, ambos da Constituição Federal;\nII - caso o contribuinte não possua"
+        }
+      ]
+    },
+    {
+      "pergunta": "Sou autônomo e faturo menos da metade do limite do MEI. Tenho que pagar IBS e CBS?",
+      "resposta": "Você não é contribuinte do IBS e da CBS se for considerado nanoempreendedor, entendido como a pessoa física com receita bruta inferior a 50% (cinquenta por cento) do limite do MEI que não aderiu a esse regime [4]. \n\nOs trechos fornecidos não cobrem outras dúvidas sobre o seu caso específico. Sugerimos falar com um contador.",
+      "status": "answered",
+      "modo": "completo",
+      "fontes": [
+        {
+          "number": 4,
+          "source_id": "lc214",
+          "rotulo": "LC 214/2025, art. 26 (parte 1 de 4)",
+          "sigla": "LC 214/2025",
+          "artigo": "26",
+          "caminho": "LIVRO I – DO IMPOSTO SOBRE BENS E SERVIÇOS (IBS) E DA CONTRIBUIÇÃO SOCIAL SOBRE BENS E SERVIÇOS (CBS) > TÍTULO I – DAS NORMAS GERAIS DO IBS E DA CBS > CAPÍTULO II – DO IBS E DA CBS SOBRE OPERAÇÕES com bens e serviços > Seção VII – Da Sujeição Passiva",
+          "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214compilado.htm#art26",
+          "trecho": "Art. 26. Não são contribuintes do IBS e da CBS, ressalvado o disposto no inciso II do § 1º do art. 156-A da Constituição Federal:\nI - condomínio edilício;\nII - consórcio de que trata o art. 278 da Lei nº 6.404, de 15 de dezembro de 1976;\nIII - sociedade em conta de participação;\nIV - nanoempreendedor, assim entendido a pessoa física que tenha auferido receita bruta inferior a 50% (cinquenta por ce"
+        }
+      ]
+    },
+    {
+      "pergunta": "Quem é do Simples Nacional continua pagando tudo pelo Simples depois da reforma?",
+      "resposta": "Quem é do Simples Nacional que não escolhe o regime regular continua tributado pelas regras do Simples Nacional [1][3]. \n\nNo entanto, o texto não traz detalhes completos sobre todas as obrigações e se todas as atividades continuam exatamente iguais após a reforma. Para avaliar o impacto no seu negócio específico, sugiro falar com um contador.",
+      "status": "answered",
+      "modo": "completo",
+      "fontes": [
+        {
+          "number": 1,
+          "source_id": "lc214",
+          "rotulo": "LC 214/2025, art. 47 (parte 2 de 2)",
+          "sigla": "LC 214/2025",
+          "artigo": "47",
+          "caminho": "LIVRO I – DO IMPOSTO SOBRE BENS E SERVIÇOS (IBS) E DA CONTRIBUIÇÃO SOCIAL SOBRE BENS E SERVIÇOS (CBS) > TÍTULO I – DAS NORMAS GERAIS DO IBS E DA CBS > CAPÍTULO II – DO IBS E DA CBS SOBRE OPERAÇÕES com bens e serviços > Seção XII – Da Não Cumulatividade",
+          "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214compilado.htm#art47",
+          "trecho": "§ 9º Na hipótese de o pagamento do IBS e da CBS ser realizado por meio do Simples Nacional, quando não for exercida a opção pelo regime regular de que trata o § 3º do art. 41 desta Lei Complementar:\nI - não será permitida a apropriação de créditos do IBS e da CBS pelo optante pelo Simples Nacional; e\nII - será permitida ao contribuinte sujeito ao regime regular do IBS e da CBS a apropriação de cré"
+        },
+        {
+          "number": 3,
+          "source_id": "lc214",
+          "rotulo": "LC 214/2025, art. 240",
+          "sigla": "LC 214/2025",
+          "artigo": "240",
+          "caminho": "LIVRO I – DO IMPOSTO SOBRE BENS E SERVIÇOS (IBS) E DA CONTRIBUIÇÃO SOCIAL SOBRE BENS E SERVIÇOS (CBS) > TÍTULO V – DOS REGIMES ESPECÍFICOS DO IBS E DA CBS > CAPÍTULO III – DOS PLANOS DE ASSISTÊNCIA À SAÚDE",
+          "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214compilado.htm#art240",
+          "trecho": "Art. 240. Os serviços de intermediação de planos de assistência à saúde ficam sujeitos à incidência do IBS e da CBS sobre o valor da operação pela mesma alíquota aplicável ao plano de assistência à saúde.\nParágrafo único. Os prestadores de serviços de intermediação de planos de assistência à saúde que forem optantes pelo Simples Nacional:\nI - permanecerão tributados de acordo com as regras do Simp"
+        }
+      ]
+    },
+    {
+      "pergunta": "Uma clínica de saúde vai pagar a alíquota cheia de IBS e CBS?",
+      "resposta": "Os serviços de saúde listados na lei, como os de clínica médica, têm uma redução de 60% nas alíquotas do IBS (Imposto sobre Bens e Serviços) e da CBS (Contribuição Social sobre Bens e Serviços) [3][4]. Para saber exatamente como isso se aplica ao seu negócio, sugiro falar com um contador.",
+      "status": "answered",
+      "modo": "completo",
+      "fontes": [
+        {
+          "number": 3,
+          "source_id": "lc214",
+          "rotulo": "LC 214/2025, Anexo III",
+          "sigla": "LC 214/2025",
+          "artigo": "Anexo III",
+          "caminho": "",
+          "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214compilado.htm#anexo3",
+          "trecho": "ANEXO III\nSERVIÇOS DE SAÚDE SUBMETIDOS À REDUÇÃO DE 60% (SESSENTA POR CENTO) DAS ALÍQUOTAS DO IBS E DA CBS\nITEM\nDESCRIÇÃO DO SERVIÇO\nNBS\n1\nServiços cirúrgicos\n1.2301.11.00\n2\nServiços ginecológicos e obstétricos\n1.2301.12.00\n3\nServiços psiquiátricos\n1.2301.13.00\n4\nServiços prestados em Unidades de Terapia Intensiva\n1.2301.14.00\n5\nServiços de atendimento de urgência\n1.2301.15.00\n6\nServiços hospitala"
+        },
+        {
+          "number": 4,
+          "source_id": "lc214",
+          "rotulo": "LC 214/2025, art. 130",
+          "sigla": "LC 214/2025",
+          "artigo": "130",
+          "caminho": "LIVRO I – DO IMPOSTO SOBRE BENS E SERVIÇOS (IBS) E DA CONTRIBUIÇÃO SOCIAL SOBRE BENS E SERVIÇOS (CBS) > TÍTULO IV – DOS REGIMES DIFERENCIADOS DO IBS E DA CBS > CAPÍTULO III – DA REDUÇÃO EM SESSENTA POR CENTO DAS ALÍQUOTAS DO IBS E DA CBS > Seção III – Dos Serviços de Saúde",
+          "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214compilado.htm#art130",
+          "trecho": "Art. 130. Ficam reduzidas em 60% (sessenta por cento) as alíquotas do IBS e da CBS incidentes sobre o fornecimento dos serviços de saúde relacionados no Anexo III desta Lei Complementar, com a especificação das respectivas classificações da NBS.\nParágrafo único. Não integram a base de cálculo do IBS e da CBS dos serviços de saúde de que trata o caput deste artigo os valores glosados pela auditoria"
+        }
+      ]
+    },
+    {
+      "pergunta": "Como funciona o cashback do imposto e quem tem direito?",
+      "resposta": "O cashback (devolução) do IBS (Imposto sobre Bens e Serviços) e da CBS (Contribuição Social sobre Bens e Serviços) é pago a pessoas físicas de famílias de baixa renda cadastradas no CadÚnico [1][4]. Para ter direito, a família precisa ter renda familiar mensal por pessoa de até meio salário-mínimo nacional, morar no Brasil e ter CPF regular [1]. A inclusão nessa devolução é automática, mas a pessoa pode pedir para sair quando quiser [1]. O valor devolvido é calculado aplicando um percentual sobre o imposto do consumo registrado em documentos fiscais vinculados ao CPF da família [5]. A lei não traz conselhos práticos sobre como o seu negócio deve se adaptar a isso, sendo recomendado falar com um contador.",
+      "status": "answered",
+      "modo": "completo",
+      "fontes": [
+        {
+          "number": 1,
+          "source_id": "lc214",
+          "rotulo": "LC 214/2025, art. 113",
+          "sigla": "LC 214/2025",
+          "artigo": "113",
+          "caminho": "LIVRO I – DO IMPOSTO SOBRE BENS E SERVIÇOS (IBS) E DA CONTRIBUIÇÃO SOCIAL SOBRE BENS E SERVIÇOS (CBS) > TÍTULO III – DA DEVOLUÇÃO PERSONALIZADA DO IBS E DA CBS (CASHBACK) E DA CESTA BÁSICA NACIONAL DE ALIMENTOS > CAPÍTULO I – DA DEVOLUÇÃO PERSONALIZADA DO IBS E DA CBS (CASHBACK)",
+          "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214compilado.htm#art113",
+          "trecho": "Art. 113. O destinatário das devoluções previstas neste Capítulo será aquele responsável por unidade familiar de família de baixa renda cadastrada no Cadastro Único para Programas Sociais do Governo Federal (CadÚnico), conforme o art. 6º-F da Lei nº 8.742, de 7 de dezembro de 1993, ou por norma equivalente que a suceder, e que observar, cumulativamente, os seguintes requisitos:\nI - possuir renda f"
+        },
+        {
+          "number": 4,
+          "source_id": "lc214",
+          "rotulo": "LC 214/2025, art. 112",
+          "sigla": "LC 214/2025",
+          "artigo": "112",
+          "caminho": "LIVRO I – DO IMPOSTO SOBRE BENS E SERVIÇOS (IBS) E DA CONTRIBUIÇÃO SOCIAL SOBRE BENS E SERVIÇOS (CBS) > TÍTULO III – DA DEVOLUÇÃO PERSONALIZADA DO IBS E DA CBS (CASHBACK) E DA CESTA BÁSICA NACIONAL DE ALIMENTOS > CAPÍTULO I – DA DEVOLUÇÃO PERSONALIZADA DO IBS E DA CBS (CASHBACK)",
+          "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214compilado.htm#art112",
+          "trecho": "Art. 112. Serão devolvidos, nos termos e limites previstos neste Capítulo, para pessoas físicas que forem integrantes de famílias de baixa renda:\nI - a CBS, pela União; e\nII - o IBS, pelos Estados, pelo Distrito Federal e pelos Municípios."
+        },
+        {
+          "number": 5,
+          "source_id": "lc214",
+          "rotulo": "LC 214/2025, art. 117",
+          "sigla": "LC 214/2025",
+          "artigo": "117",
+          "caminho": "LIVRO I – DO IMPOSTO SOBRE BENS E SERVIÇOS (IBS) E DA CONTRIBUIÇÃO SOCIAL SOBRE BENS E SERVIÇOS (CBS) > TÍTULO III – DA DEVOLUÇÃO PERSONALIZADA DO IBS E DA CBS (CASHBACK) E DA CESTA BÁSICA NACIONAL DE ALIMENTOS > CAPÍTULO I – DA DEVOLUÇÃO PERSONALIZADA DO IBS E DA CBS (CASHBACK)",
+          "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214compilado.htm#art117",
+          "trecho": "Art. 117. As devoluções previstas neste Capítulo serão calculadas mediante aplicação de percentual sobre o valor do tributo relativo ao consumo, formalizado por meio da emissão de documentos fiscais.\n§ 1º O regulamento estabelecerá regras de devolução por unidade familiar destinatária e por período de apuração das devoluções, de modo que a devolução seja compatível com a renda disponível da famíli"
+        }
+      ]
+    },
+    {
+      "pergunta": "Vale a pena sair do Simples Nacional por causa da reforma?",
+      "resposta": "Essa decisão depende dos números do seu negócio, e eu não faço planejamento tributário nem conta para um caso específico. Quem pode te ajudar com isso é um contador. Eu consigo explicar o que a lei diz, por exemplo: \"Quem é do Simples Nacional pode pagar o IBS e a CBS pelo regime regular?\"",
+      "status": "abstained",
+      "modo": "completo",
+      "fontes": []
+    }
+  ]
+}

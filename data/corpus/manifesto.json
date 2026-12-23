@@ -1,0 +1,29 @@
+{
+  "lc214": {
+    "sigla": "LC 214/2025",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214compilado.htm",
+    "baixado_em": "2026-12-23T02:59:33+00:00",
+    "sha256": "05f17bb9ffd7632fc3aafad37bd229bb3d980cc282acb774cb6d822e316eb615",
+    "artigos": 575,
+    "anexos": 28,
+    "trechos": 736
+  },
+  "ec132": {
+    "sigla": "EC 132/2023",
+    "url": "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm",
+    "baixado_em": "2026-12-23T02:59:34+00:00",
+    "sha256": "3dde3d372c18d2e7f59a6f82562b88927e2473287083154c4f299171501d3254",
+    "artigos": 23,
+    "anexos": 0,
+    "trechos": 66
+  },
+  "lc227": {
+    "sigla": "LC 227/2026",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm",
+    "baixado_em": "2026-12-23T02:59:36+00:00",
+    "sha256": "245e2fc58983a35117f099f5c8b20cd0c9411fd70eda7f36a85a97e7632dcf87",
+    "artigos": 182,
+    "anexos": 0,
+    "trechos": 214
+  }
+}
