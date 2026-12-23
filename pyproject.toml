@@ -23,7 +23,7 @@ gemini = ["langchain-google-genai>=2.0"]
 groq = ["langchain-groq>=0.3"]
 # Modelos locais em ONNX: reranker (porteiro) e, se ligado, o vetor denso.
 modelos = ["fastembed>=0.7", "numpy>=1.26"]
-demo = ["streamlit>=1.40"]
+demo = ["streamlit>=1.50"]
 dev = ["pytest>=8.0", "ruff>=0.6"]
 
 [project.scripts]
@@ -51,4 +51,5 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 "src/rag_reforma/graph/prompts.py" = ["E501"]
 "src/rag_reforma/graph/guards.py" = ["E501"]
 "src/rag_reforma/evaluation/compare.py" = ["E501"]
+"src/rag_reforma/site.py" = ["E501"]  # modelo de HTML, com o texto da página
 "tests/*" = ["E501"]

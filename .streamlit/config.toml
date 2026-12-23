@@ -1,6 +1,15 @@
 [theme]
 base = "light"
 primaryColor = "#1f6f50"
+backgroundColor = "#f7faf8"
+secondaryBackgroundColor = "#e8f1ec"
+textColor = "#1b2a23"
+linkColor = "#1f6f50"
+borderColor = "#cfe0d6"
+showWidgetBorder = true
+baseRadius = "0.6rem"
+font = "sans-serif"
+headingFont = "sans-serif"
 
 [server]
 headless = true
@@ -11,3 +20,4 @@ gatherUsageStats = false
 [client]
 # O visitante vê só que houve um erro; o detalhe fica no log do app, que só o dono lê.
 showErrorDetails = "none"
+toolbarMode = "viewer"

@@ -1,6 +1,6 @@
 """Linha de comando do rag-reforma.
 
-Comandos: baixar, importar, processar, checar, perguntar, avaliar, comparar,
+Comandos: baixar, importar, processar, checar, perguntar, avaliar, comparar, pagina,
 gerar-exemplos e demo.
 """
 
@@ -9,6 +9,8 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
+import re
 import subprocess
 import sys
 import warnings
@@ -220,6 +222,48 @@ def _gerar_exemplos(args) -> None:
     print(f"Gravado em {s.ready_answers_file.relative_to(PROJECT_ROOT)}")
 
 
+def pages_url(repo_url: str) -> str:
+    """https://github.com/usuario/repo -> https://usuario.github.io/repo/ (GitHub Pages)."""
+    m = re.match(r"^https://github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?/?$", repo_url.strip())
+    return f"https://{m.group(1).lower()}.github.io/{m.group(2)}/" if m else ""
+
+
+def _pagina(args) -> None:
+    """Gera docs/ (página estática para buscadores) a partir das respostas prontas."""
+    from rag_reforma.demo import load_examples
+    from rag_reforma.site import render_page, write_site
+
+    s = get_settings()
+    repo = args.repo or os.environ.get("REPO_URL", "")
+    site = args.site or pages_url(repo)
+    ready = (
+        json.loads(s.ready_answers_file.read_text(encoding="utf-8"))
+        if s.ready_answers_file.exists()
+        else {}
+    )
+    manifest_path = s.corpus_dir / "manifesto.json"
+    manifest = (
+        json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+    )
+    page = render_page(
+        ready,
+        load_examples(s.examples_file),
+        load_sources(s.sources_file),
+        manifest,
+        site_url=site,
+        demo_url=args.demo,
+        repo_url=repo,
+        author=args.autor,
+    )
+    out = Path(args.saida) if args.saida else PROJECT_ROOT / "docs"
+    for path in write_site(out, page, site):
+        print(f"Gravado {path}")
+    if not ready:
+        print("Aviso: sem data/respostas_prontas.json; rode `rag-reforma gerar-exemplos` antes.")
+    if not site:
+        print("Aviso: sem --site; a página sai sem endereço canônico, robots.txt e sitemap.")
+
+
 def _demo(args) -> None:
     subprocess.run(
         [sys.executable, "-m", "streamlit", "run", str(PROJECT_ROOT / "streamlit_app.py")],
@@ -282,6 +326,14 @@ def main(argv: list[str] | None = None) -> None:
 
     p = sub.add_parser("gerar-exemplos", help="grava as respostas prontas da demo")
     p.set_defaults(func=_gerar_exemplos)
+
+    p = sub.add_parser("pagina", help="gera docs/, a página estática para buscadores")
+    p.add_argument("--demo", required=True, help="endereço da demo no Streamlit")
+    p.add_argument("--repo", default="", help="endereço do repositório (padrão: REPO_URL)")
+    p.add_argument("--site", default="", help="endereço da página (padrão: GitHub Pages)")
+    p.add_argument("--autor", default="", help="nome no rodapé")
+    p.add_argument("--saida", default="", help="pasta de saída (padrão: docs/)")
+    p.set_defaults(func=_pagina)
 
     p = sub.add_parser("demo", help="abre a demo no navegador (Streamlit)")
     p.set_defaults(func=_demo)
