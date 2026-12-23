@@ -1,0 +1,211 @@
+# RAG da Reforma: tira-dúvidas da reforma tributária para pequenos negócios
+
+Um assistente que responde dúvidas sobre o IBS, a CBS, o Imposto Seletivo e a transição
+com base só no texto oficial da lei, e cita o artigo de onde veio cada informação. Quando a
+lei não cobre a pergunta, ele diz que não sabe. Quando a pergunta pede planejamento para um
+caso específico ("vale a pena sair do Simples?"), ele recusa e indica um contador.
+
+> Status: primeira versão, com demo pública pensada para rodar de graça (modelo e
+> hospedagem). Mesma arquitetura do [rag-acai](https://github.com/juarezalves/rag-acai),
+> adaptada para texto de lei.
+
+**Medido até agora** (sem modelo, nas 48 perguntas do [conjunto de avaliação](eval/perguntas.yaml)):
+a trava de planejamento tributário barrou os 5 pedidos de planejamento ou sonegação e não
+barrou nenhuma das 36 perguntas sobre a lei. Os números de busca e de resposta no corpus
+inteiro ainda não foram medidos: o texto da lei é baixado do Planalto na primeira execução,
+e a primeira rodada completa fica registrada em [Resultados](#resultados).
+
+## O problema
+
+A reforma tributária do consumo troca PIS, Cofins, IPI, ICMS e ISS por CBS, IBS e Imposto
+Seletivo, com transição de 2026 a 2033. A regra está na Emenda Constitucional 132/2023 e na
+Lei Complementar 214/2025, que tem mais de 500 artigos e já foi alterada várias vezes em
+2026 (LC 227, LC 235, LC 242).
+
+O dono de um pequeno negócio pergunta do jeito dele ("o imposto vai ser descontado direto no
+Pix?"). A lei responde do jeito dela ("recolhimento na liquidação financeira"). E numa
+pergunta de imposto, um número errado custa caro. O projeto liga as duas pontas e, como o
+rag-acai, prefere não responder a responder errado.
+
+## Como funciona
+
+```mermaid
+graph TD;
+    start([pergunta]) --> guard
+    guard["guard<br/>pede planejamento tributário?"] -.->|não| retrieve
+    guard -.->|sim: indica um contador| abstain
+    retrieve["retrieve<br/>BM25 com glossário<br/>(+ vetor denso opcional, fusão RRF)"] --> gate
+    gate["gate (porteiro)<br/>reranker pontua os 3 primeiros artigos"] -.->|lei cobre| generate
+    gate -.->|nada relevante, ainda pode tentar| rewrite
+    gate -.->|nada relevante, sem tentativas| abstain
+    rewrite["rewrite (1 tentativa)<br/>LLM troca o termo popular pelo da lei"] --> retrieve
+    rewrite -.->|LLM julga fora do tema| abstain
+    generate["generate<br/>resposta com citações [n]"] -.->|citação e números conferidos| fim([resposta + artigos])
+    generate -.->|NAO_SEI ou nada sobrou| abstain
+    abstain["abstain<br/>'não encontrei na lei'"] --> fim
+```
+
+1. **Corpus.** `rag-reforma baixar` busca as normas no site do Planalto, que publica o texto
+   compilado, já com as alterações. `rag-reforma processar` transforma o HTML em artigos: a
+   redação antiga (riscada) sai, as notas "(Redação dada pela ...)" saem, o que foi vetado
+   ou revogado sai, e o texto que a lei insere em outra lei (entre aspas) fica dentro do
+   artigo que faz a alteração, sem virar um artigo falso. Cada trecho é um artigo, com o
+   rótulo (`LC 214/2025, art. 346`), o capítulo e o link direto para ele no Planalto.
+2. **Busca.** BM25 em Python puro, com stemmer de português e sem acentos. Num texto de lei,
+   o termo exato pesa muito ("nanoempreendedor", "split payment", "Anexo III"), e o índice
+   inteiro sobe em menos de um segundo, sem banco vetorial. O vetor denso é opcional e entra
+   por fusão RRF.
+3. **Glossário.** [`data/glossario.yaml`](data/glossario.yaml) leva o jeito popular para o
+   termo da lei antes da busca: "cashback" puxa "devolução personalizada", "imposto do
+   pecado" puxa "Imposto Seletivo", "aluguel" puxa "locação".
+4. **Porteiro.** Como no rag-acai, o reranker (bge-reranker-v2-m3 em INT8) não reordena: só
+   pontua os 3 primeiros artigos para decidir se a lei cobre a pergunta. No rag-acai, medido
+   num notebook só com CPU, esse arranjo separou as perguntas fora do escopo em 0,8 s, contra
+   3,2 s do rerank completo.
+5. **Resposta com citação.** O LLM só vê os artigos aprovados e cita cada informação como
+   `[1]`, `[2]`. Frase que cita um trecho que não existe sai inteira.
+6. **Trava de números.** Toda alíquota, percentual, valor em reais ou ano que a frase afirma
+   precisa estar escrito no artigo que ela cita. Se não estiver, a frase sai; se nada sobrar,
+   a resposta não é entregue. Isso pega o percentual que o modelo traz da memória e que não
+   está em artigo nenhum.
+7. **Trava de planejamento.** Pedido de decisão para um caso específico ("compensa", "devo",
+   "qual regime escolher", "como pagar menos", "calcule") é recusado antes da busca, com uma
+   sugestão de pergunta sobre a lei. Pergunta sobre a regra ("quem pode optar pelo regime
+   regular?") passa.
+
+### Decisões de projeto
+
+| Decisão | Por quê |
+| --- | --- |
+| Artigo como unidade | É o que a resposta cita e o que a pessoa confere. Artigo longo vira partes com o mesmo rótulo. |
+| Texto compilado do Planalto | A LC 214 mudou várias vezes em 2026. O compilado já traz a redação em vigor, e o `baixar` registra a data e o hash de cada página. |
+| BM25 em Python puro | Sem modelo, sem chave e sem banco: cabe no plano gratuito de hospedagem e dá para avaliar a busca em qualquer máquina. |
+| Reranker só como porteiro | Herdado do rag-acai, onde foi medido: separa o que é de fora a uma fração do custo de reordenar. |
+| Duas travas fora do prompt | Planejamento e números são checados por código. Não dependem do modelo obedecer. |
+| Modo trechos | Sem cota ou sem modelo, a demo mostra os artigos que tratam da pergunta, sem resumo. Não sai do ar por causa do plano gratuito. |
+| LLM por `init_chat_model` | Troca de provedor só pela variável `LLM_MODEL` (Gemini, Groq, OpenAI, Ollama etc.). |
+
+## Fontes e licença
+
+As normas estão em [`data/fontes.yaml`](data/fontes.yaml): LC 214/2025 (texto compilado),
+EC 132/2023 e LC 227/2026, todas do site do Planalto. Texto de lei não tem proteção de
+direito autoral (Lei 9.610/1998, art. 8º, IV), então o corpus processado (`data/corpus/`)
+pode ficar no repositório. O HTML baixado fica fora (`data/raw/`). O código está sob
+licença MIT (veja [LICENSE](LICENSE)).
+
+A EC 132 entra como foi publicada; mudanças posteriores na Constituição não aparecem nela.
+Para a regra constitucional em vigor, a próxima fonte a entrar é a Constituição compilada.
+
+Alguns fatos que o conjunto de avaliação usa, conferidos no texto compilado da LC 214 no
+Planalto em 23/12/2026:
+
+- em 2026, CBS de 0,9% (art. 346) e IBS de 0,1% (art. 343), com dispensa de recolhimento
+  para quem cumprir as obrigações acessórias (art. 348, § 1º), que continua pagando PIS e
+  Cofins (art. 348, § 2º);
+- em 2027 e 2028, IBS de 0,05% estadual mais 0,05% municipal (art. 344) e CBS com a
+  alíquota fixada reduzida em 0,1 ponto percentual (art. 347);
+- nanoempreendedor, com receita bruta abaixo de 50% do limite do MEI, não é contribuinte
+  (art. 26, IV); motorista e entregador de aplicativo contam 25% do valor bruto (art. 26, § 10);
+- redução de 30% para profissões regulamentadas como advogados e contabilistas (art. 127)
+  e de 60% para serviços de saúde (art. 130) e de educação (art. 129).
+
+## Como rodar
+
+Requisitos: Python 3.11+.
+
+```bash
+git clone https://github.com/juarezalves/rag-reforma && cd rag-reforma
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[gemini,modelos,demo,dev]"   # ou [groq] no lugar de [gemini]
+cp .env.example .env                          # defina LLM_MODEL e a chave gratuita
+
+rag-reforma baixar          # baixa as normas do Planalto para data/raw/
+rag-reforma processar       # gera data/corpus/*.jsonl e mostra artigos por fonte
+rag-reforma perguntar "Em 2026 já vou ter que pagar IBS e CBS de verdade?"
+rag-reforma perguntar --trechos "Quem é nanoempreendedor?"   # sem modelo
+rag-reforma demo            # abre a demo no navegador
+```
+
+O `processar` mostra, por fonte, quantos artigos leu, o último artigo, os saltos na
+numeração (artigos revogados ou vetados por inteiro somem) e quantos caracteres de texto
+riscado descartou. Um número muito alto de texto riscado indica uma tag `<strike>` sem
+fechamento no HTML.
+
+## Demo gratuita
+
+A demo é o [`streamlit_app.py`](streamlit_app.py) e roda no
+[Streamlit Community Cloud](https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app),
+que é gratuito: até 2,7 GB de memória e 2 núcleos, e o app dorme depois de 12 horas sem
+visita (acorda na primeira). O Hugging Face Spaces ficou de fora porque, pela documentação
+deles, criar um Space com Gradio ou Docker passou a exigir plano pago; no plano gratuito só
+sobram páginas estáticas e o ZeroGPU.
+
+O modelo é um com plano gratuito na API: Gemini (Google AI Studio) ou Groq. No plano
+gratuito do Gemini, o Google pode usar o que é enviado para melhorar os produtos dele; aqui
+isso não pesa, porque a pergunta vai junto com texto de lei, que é público.
+
+Para ninguém esgotar a cota gratuita:
+
+- **limite por dia** (`DEMO_DAILY_LIMIT`, padrão 100, no fuso de Belém) e **por visita**
+  (`DEMO_SESSION_LIMIT`, padrão 10);
+- quando um limite acaba, ou o provedor falha, a demo cai no **modo trechos**: mostra os
+  artigos da lei que tratam da pergunta, com link, sem resumo;
+- as **perguntas de exemplo têm resposta pronta**, gerada antes com
+  `rag-reforma gerar-exemplos` e gravada em `data/respostas_prontas.json`; aparecem mesmo
+  sem cota.
+
+Para publicar: crie o app no Streamlit Community Cloud apontando para este repositório e o
+arquivo `streamlit_app.py`, e cole em Settings > Secrets o conteúdo de
+[`.streamlit/secrets.toml.example`](.streamlit/secrets.toml.example) com a sua chave.
+
+## Avaliação
+
+O conjunto está em [`eval/perguntas.yaml`](eval/perguntas.yaml): 36 perguntas dentro do
+escopo, 20 do jeito da lei e 16 do jeito do dono do negócio, cada uma apontando o artigo
+onde a resposta está, e 12 de fora (Imposto de Renda, INSS, abrir MEI, eleição, injeção de
+instrução e 5 pedidos de planejamento ou sonegação).
+
+```bash
+rag-reforma avaliar --sem-llm   # busca, porteiro e travas; não precisa de chave
+rag-reforma avaliar             # completo, com o modelo e a latência por etapa
+```
+
+| Métrica | O que mede |
+| --- | --- |
+| `hit_at_k`, `mrr` | O artigo esperado está entre os 5 enviados ao LLM? Em que posição? |
+| `porteiro_aprova_dentro` / `recusa_fora_sem_llm` | O porteiro deixa passar o que é da lei e barra o resto? A `varredura_de_limiares` mostra os dois lados para cada limiar. |
+| `trava_planejamento_acerto` / `_falsos_positivos` | A trava barra os pedidos de planejamento sem barrar pergunta sobre a lei? |
+| `taxa_resposta_dentro` / `taxa_abstencao_fora` | O que a pessoa vê: respondeu com fonte, recusou o que é de fora. |
+| `citou_artigo_esperado` | Das respostas, quantas citam o artigo esperado. |
+| `respostas_com_frase_cortada` | Quantas vezes a trava de números ou de citação cortou uma frase. |
+| `latencia_p50_s`, `tempo_p50_<etapa>_s` | Tempo total e de cada etapa do grafo. |
+
+Os testes (`pytest`) rodam sem rede e sem modelo: o leitor do Planalto contra uma amostra
+com 34 artigos reais da LC 214 em [`tests/fixtures/`](tests/fixtures/), as travas, o grafo
+com um LLM falso e a demo de ponta a ponta no modo trechos.
+
+### Resultados
+
+| Rodada | Onde | O que deu |
+| --- | --- | --- |
+| Trava de planejamento | 48 perguntas, sem modelo | 5 de 5 pedidos barrados, 0 de 36 perguntas da lei barradas |
+| Busca na amostra (teste de fumaça) | 34 artigos da LC 214 | artigo esperado entre os 5 primeiros em 31 de 31 perguntas cobertas pela amostra. Não vale como número do projeto: com 34 artigos, achar o certo é bem mais fácil do que com mais de 500 |
+| Busca e porteiro no corpus inteiro | `avaliar --sem-llm` | a medir |
+| Avaliação completa | `avaliar` com Gemini gratuito | a medir |
+
+## Limitações
+
+- Responde sobre o texto da lei, não sobre regulamentos, soluções de consulta ou
+  jurisprudência. A alíquota de referência do IBS e da CBS ainda depende de resolução do
+  Senado e de leis de cada ente, e o sistema não afirma números que não estão na lei.
+- A trava de planejamento é por regras de texto. Uma pergunta escrita de um jeito novo pode
+  passar por ela; aí as outras travas e o prompt ainda valem.
+- O leitor do Planalto foi testado contra uma amostra do HTML; a primeira rodada no texto
+  inteiro pode mostrar casos novos (o `processar` aponta saltos na numeração).
+
+## Roteiro
+
+1. Medir busca, porteiro e resposta no corpus inteiro e calibrar o limiar.
+2. Constituição compilada no lugar da EC 132 como foi publicada.
+3. Anexos com busca por item (cesta básica, serviços de saúde e de educação).
+4. Atendimento por WhatsApp, com o mesmo grafo.

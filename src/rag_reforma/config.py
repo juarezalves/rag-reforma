@@ -1,0 +1,80 @@
+"""Configuração lida de variáveis de ambiente (ou de um arquivo .env)."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from dotenv import load_dotenv
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+NENHUM = ("", "nenhum", "none")
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=PROJECT_ROOT / ".env", env_file_encoding="utf-8", extra="ignore"
+    )
+
+    # Dados
+    sources_file: Path = PROJECT_ROOT / "data" / "fontes.yaml"
+    glossary_file: Path = PROJECT_ROOT / "data" / "glossario.yaml"
+    raw_dir: Path = PROJECT_ROOT / "data" / "raw"
+    corpus_dir: Path = PROJECT_ROOT / "data" / "corpus"
+    index_dir: Path = PROJECT_ROOT / "data" / "indice"
+    examples_file: Path = PROJECT_ROOT / "data" / "exemplos.yaml"
+    ready_answers_file: Path = PROJECT_ROOT / "data" / "respostas_prontas.json"
+
+    # Trechos: um por artigo; artigo longo vira partes de até chunk_max_chars caracteres.
+    chunk_max_chars: int = 2500
+
+    # Busca. O BM25 roda em Python puro, sem modelo nem chave: num corpus de lei, o termo
+    # exato ("nanoempreendedor", "split payment", "Anexo III") pesa muito. O vetor denso é
+    # opcional e entra por fusão RRF.
+    retrieve_k: int = 30
+    dense_model: str = "nenhum"
+    onnx_threads: int | None = None
+    top_n: int = 5
+
+    # Relevância. Como no rag-acai, o reranker é só o porteiro: a ordem é a da busca, e ele
+    # pontua os GATE_K primeiros trechos para decidir se há base na lei para responder.
+    # RERANKER_MODEL=nenhum deixa passar tudo e confia nas outras travas.
+    reranker_model: str = "BAAI/bge-reranker-v2-m3-int8"
+    gate_k: int = 3
+    gate_min_relevance: float = 0.05
+    reranker_threads: int | None = 4
+    rerank_max_chars: int = 600
+
+    # Reescrita da pergunta pelo LLM quando o porteiro barra, com trava para fora do tema.
+    max_rewrites: int = 1
+
+    # LLM no formato provedor:modelo do init_chat_model, por exemplo
+    # "google_genai:gemini-3.5-flash-lite" ou "groq:openai/gpt-oss-120b".
+    llm_model: str | None = None
+    llm_temperature: float = 0.0
+    llm_timeout_s: float = 30.0
+
+    # Demo pública
+    demo_daily_limit: int = 100
+    demo_session_limit: int = 10
+    demo_timezone: str = "America/Belem"
+    demo_state_dir: Path = Path("/tmp/rag-reforma-demo")
+    demo_mode: Literal["completo", "trechos"] = "completo"
+
+    @property
+    def uses_reranker(self) -> bool:
+        return self.reranker_model.strip().lower() not in NENHUM
+
+    @property
+    def uses_dense(self) -> bool:
+        return self.dense_model.strip().lower() not in NENHUM
+
+
+@lru_cache
+def get_settings() -> Settings:
+    # Exporta o .env para o ambiente: as chaves dos provedores (GOOGLE_API_KEY, GROQ_API_KEY)
+    # são lidas pelos SDKs direto de os.environ, não pelo Settings.
+    load_dotenv(PROJECT_ROOT / ".env", override=False)
+    return Settings()

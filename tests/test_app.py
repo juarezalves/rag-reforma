@@ -1,0 +1,45 @@
+"""Roda a demo do Streamlit de ponta a ponta, sem modelo: cai no modo trechos."""
+
+import pytest
+
+from rag_reforma import config, service
+from rag_reforma.ingest.corpus import save_chunks
+
+streamlit_testing = pytest.importorskip("streamlit.testing.v1")
+
+
+@pytest.fixture()
+def demo_env(tmp_path, monkeypatch, sample_chunks):
+    corpus = tmp_path / "corpus"
+    save_chunks(corpus / "lc214.jsonl", sample_chunks)
+    monkeypatch.setenv("CORPUS_DIR", str(corpus))
+    monkeypatch.setenv("RERANKER_MODEL", "nenhum")
+    monkeypatch.setenv("LLM_MODEL", "")
+    monkeypatch.setenv("DEMO_STATE_DIR", str(tmp_path / "estado"))
+    monkeypatch.setenv("READY_ANSWERS_FILE", str(tmp_path / "prontas.json"))
+    for cached in (config.get_settings, service.get_retriever, service.get_graph):
+        cached.cache_clear()
+    yield
+    for cached in (config.get_settings, service.get_retriever, service.get_graph):
+        cached.cache_clear()
+
+
+def test_demo_answers_with_articles_without_llm(demo_env):
+    app = streamlit_testing.AppTest.from_file("../streamlit_app.py", default_timeout=30)
+    app.run()
+    assert not app.exception
+    app.text_input[0].input("Quem é considerado nanoempreendedor?")
+    app.button[-1].click().run()  # "Perguntar"
+    assert not app.exception
+    text = " ".join(m.value for m in app.markdown)
+    assert "artigos da lei" in text
+    assert any("LC 214/2025, art. 26" in e.label for e in app.expander)
+
+
+def test_demo_refuses_planning(demo_env):
+    app = streamlit_testing.AppTest.from_file("../streamlit_app.py", default_timeout=30)
+    app.run()
+    app.text_input[0].input("Vale a pena sair do Simples Nacional por causa da reforma?")
+    app.button[-1].click().run()
+    text = " ".join(m.value for m in app.markdown)
+    assert "planejamento tributário" in text

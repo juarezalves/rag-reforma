@@ -1,0 +1,28 @@
+# Normas oficiais indexadas. Todas vêm do site do Planalto (planalto.gov.br), que publica o
+# texto compilado, já com as alterações posteriores. Texto de lei não tem proteção de direito
+# autoral (Lei 9.610/1998, art. 8º, IV), então o corpus processado pode ficar no repositório.
+#
+# incluir_citacoes: se o texto que a norma insere em outra lei (entre aspas, em recuo) entra
+# no trecho. Na EC 132 ele é a própria regra nova da Constituição; na LC 227 repete o que já
+# está na LC 214 compilada e só confundiria a busca.
+fontes:
+  - id: lc214
+    sigla: LC 214/2025
+    titulo: Lei Complementar nº 214, de 16 de janeiro de 2025
+    assunto: Institui o IBS, a CBS e o Imposto Seletivo e cria o Comitê Gestor do IBS
+    url: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214compilado.htm
+    incluir_citacoes: true
+
+  - id: ec132
+    sigla: EC 132/2023
+    titulo: Emenda Constitucional nº 132, de 20 de dezembro de 2023
+    assunto: Altera o Sistema Tributário Nacional (reforma tributária do consumo)
+    url: https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm
+    incluir_citacoes: true
+
+  - id: lc227
+    sigla: LC 227/2026
+    titulo: Lei Complementar nº 227, de 13 de janeiro de 2026
+    assunto: Institui o Comitê Gestor do IBS e altera a LC 214/2025
+    url: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm
+    incluir_citacoes: false

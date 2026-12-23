@@ -1,0 +1,16 @@
+# HTML baixado do Planalto (o corpus processado em data/corpus/ pode ir para o repositório:
+# texto de lei é domínio público, art. 8º, IV, da Lei 9.610/1998)
+data/raw/
+data/indice/
+eval/resultados/
+.streamlit/secrets.toml
+
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
