@@ -9,7 +9,25 @@ from typing import Literal
 from dotenv import load_dotenv
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+def _project_root() -> Path:
+    """Pasta do projeto (onde fica data/).
+
+    Com instalação editável, é duas pastas acima deste arquivo. Instalado como pacote
+    comum (site-packages, como no Streamlit Cloud), essa pasta não tem data/; aí vale a
+    variável RAG_REFORMA_ROOT ou a pasta de onde o programa foi chamado.
+    """
+    import os
+
+    env = os.environ.get("RAG_REFORMA_ROOT")
+    if env:
+        return Path(env).resolve()
+    here = Path(__file__).resolve().parents[2]
+    if (here / "data").is_dir():
+        return here
+    return Path.cwd().resolve()
+
+
+PROJECT_ROOT = _project_root()
 NENHUM = ("", "nenhum", "none")
 
 
