@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://juarezalves.github.io/rag-reforma/sitemap.xml
