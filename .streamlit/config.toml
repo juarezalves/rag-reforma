@@ -7,3 +7,7 @@ headless = true
 
 [browser]
 gatherUsageStats = false
+
+[client]
+# O visitante vê só que houve um erro; o detalhe fica no log do app, que só o dono lê.
+showErrorDetails = "none"

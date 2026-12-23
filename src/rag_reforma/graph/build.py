@@ -16,6 +16,7 @@ caminho previsível e auditável vale mais do que um agente escolhendo ferrament
 from __future__ import annotations
 
 import re
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -25,7 +26,13 @@ from typing import Annotated, Literal, TypedDict
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.graph import END, START, StateGraph
 
-from rag_reforma.graph.citations import Citation, format_context, is_abstention, validate_answer
+from rag_reforma.graph.citations import (
+    Citation,
+    clean_markup,
+    format_context,
+    is_abstention,
+    validate_answer,
+)
 from rag_reforma.graph.guards import PLANNING_MESSAGE, PLANNING_REASON, asks_tax_planning
 from rag_reforma.graph.prompts import (
     ABSTAIN_MESSAGE,
@@ -33,11 +40,17 @@ from rag_reforma.graph.prompts import (
     ANSWER_USER,
     OFF_TOPIC_TOKEN,
     REWRITE_SYSTEM,
+    wrap_question,
 )
 from rag_reforma.retrieval.glossary import Glossary
 from rag_reforma.retrieval.search import Gate, Hit, OpenGate, SearchIndex
 
 Status = Literal["answered", "abstained"]
+
+# O cross-encoder e o modelo denso não são feitos para chamadas paralelas. A trava cobre só
+# a busca e o porteiro: as chamadas ao LLM ficam fora dela, para que uma pergunta lenta no
+# provedor não deixe os outros visitantes da demo esperando.
+_model_lock = threading.RLock()
 
 
 def add_timings(left: dict[str, float] | None, right: dict[str, float] | None) -> dict[str, float]:
@@ -89,6 +102,10 @@ class Retriever:
     rerank_candidates: int = 0  # >0: o reranker reordena os N primeiros (modo completo)
 
     def search(self, query: str) -> tuple[str, list[Hit]]:
+        with _model_lock:
+            return self._search(query)
+
+    def _search(self, query: str) -> tuple[str, list[Hit]]:
         sparse_query = self.glossary.expand(query)
         hits = self.index.search(
             query,
@@ -102,7 +119,8 @@ class Retriever:
         return sparse_query, hits
 
     def judge(self, query: str, candidates: list[Hit]) -> tuple[float, list[Hit]]:
-        score = self.gate.relevance(query, candidates)
+        with _model_lock:
+            score = self.gate.relevance(query, candidates)
         context = candidates[: self.top_n] if score >= self.min_relevance else []
         return score, context
 
@@ -161,7 +179,9 @@ def build_graph(deps: RagDeps):
         return "abstain"
 
     def rewrite(state: RagState) -> RagState:
-        msg = deps.llm.invoke([SystemMessage(REWRITE_SYSTEM), HumanMessage(state["question"])])
+        msg = deps.llm.invoke(
+            [SystemMessage(REWRITE_SYSTEM), HumanMessage(wrap_question(state["question"]))]
+        )
         text = _text(msg).strip()
         new_query = text.splitlines()[0].strip() if text else state["question"]
         update: RagState = {"query": new_query, "attempts": state.get("attempts", 0) + 1}
@@ -182,7 +202,7 @@ def build_graph(deps: RagDeps):
                 ),
             ]
         )
-        raw = _text(msg).strip()
+        raw = clean_markup(_text(msg)).strip()
         if is_abstention(raw):
             reason = "modelo não achou resposta nos trechos"
             return {"status": "abstained", "abstain_reason": reason}

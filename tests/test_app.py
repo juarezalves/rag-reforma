@@ -43,3 +43,24 @@ def test_demo_refuses_planning(demo_env):
     app.button[-1].click().run()
     text = " ".join(m.value for m in app.markdown)
     assert "planejamento tributário" in text
+
+
+def test_edit_after_example_is_kept(demo_env):
+    app = streamlit_testing.AppTest.from_file("../streamlit_app.py", default_timeout=30)
+    app.run()
+    app.button[0].click().run()  # primeiro exemplo
+    assert app.text_input[0].value == app.button[0].label
+    app.text_input[0].input("Quem é considerado nanoempreendedor?")
+    app.button[-1].click().run()
+    assert not app.exception
+    assert not any("Escreva uma pergunta" in w.value for w in app.warning)
+    assert any("art. 26" in e.label for e in app.expander)
+
+
+def test_money_is_not_rendered_as_math(demo_env):
+    app = streamlit_testing.AppTest.from_file("../streamlit_app.py", default_timeout=30)
+    app.run()
+    app.text_input[0].input("Qual o redutor social no aluguel residencial?")
+    app.button[-1].click().run()
+    shown = " ".join(m.value for m in app.markdown)
+    assert "R\\$" in shown and "R$" not in shown.replace("R\\$", "")

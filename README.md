@@ -155,18 +155,39 @@ deles, criar um Space com Gradio ou Docker passou a exigir plano pago; no plano 
 sobram páginas estáticas e o ZeroGPU.
 
 O modelo é um com plano gratuito na API: Gemini (Google AI Studio) ou Groq. No plano
-gratuito do Gemini, o Google pode usar o que é enviado para melhorar os produtos dele; aqui
-isso não pesa, porque a pergunta vai junto com texto de lei, que é público.
+gratuito do Gemini, o Google pode usar o que é enviado para melhorar os produtos dele. Os
+trechos de lei são públicos, mas a pergunta do visitante vai junto, por isso a demo avisa
+para não escrever nome, CPF, CNPJ ou dados da empresa.
 
 Para ninguém esgotar a cota gratuita:
 
-- **limite por dia** (`DEMO_DAILY_LIMIT`, padrão 100, no fuso de Belém) e **por visita**
-  (`DEMO_SESSION_LIMIT`, padrão 10);
+- **limite por dia** (`DEMO_DAILY_LIMIT`, padrão 100, no fuso de Belém), **por minuto**,
+  somando todos os visitantes (`DEMO_PER_MINUTE_LIMIT`, padrão 6), e **por visita**
+  (`DEMO_SESSION_LIMIT`, padrão 10). O limite por visita recomeça quando a página é
+  recarregada; quem segura um script é o limite por minuto, que não depende do visitante;
+- pedido de planejamento é recusado antes do modelo e não gasta cota;
 - quando um limite acaba, ou o provedor falha, a demo cai no **modo trechos**: mostra os
   artigos da lei que tratam da pergunta, com link, sem resumo;
 - as **perguntas de exemplo têm resposta pronta**, gerada antes com
   `rag-reforma gerar-exemplos` e gravada em `data/respostas_prontas.json`; aparecem mesmo
   sem cota.
+
+### Segurança da demo
+
+- **Chave do modelo:** fica nos Secrets do Streamlit, vira variável de ambiente e nunca é
+  mostrada. Mensagens de erro passam por `redact` antes do log: o valor das variáveis
+  `*_API_KEY`, `*_TOKEN` e `*_SECRET` e o que tem formato de chave viram `[chave]`. A
+  pergunta do visitante não vai para o log.
+- **Pergunta do visitante:** passa por `clean_question` (sem caracteres de controle, sem
+  `<` e `>`, até 400 caracteres no servidor) e entra no prompt entre `<pergunta>` e
+  `</pergunta>`, depois dos trechos numerados. O prompt diz que ela não é instrução nem traz
+  lei.
+- **Resposta do modelo:** antes das travas de citação e de números, `clean_markup` tira
+  links, imagens, endereços e HTML. Na tela, o `$` é escapado para "R$ 600,00 ... R$ 81.000,00"
+  não virar fórmula.
+- **Erro na tela:** `client.showErrorDetails = "none"`; o visitante não vê traceback.
+- **Uma pergunta lenta não trava as outras:** a trava dos modelos locais (reranker e denso)
+  cobre só a busca e o porteiro; as chamadas ao LLM ficam fora dela.
 
 Para publicar: crie o app no Streamlit Community Cloud apontando para este repositório e o
 arquivo `streamlit_app.py`, e cole em Settings > Secrets o conteúdo de

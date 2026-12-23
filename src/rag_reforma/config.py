@@ -74,6 +74,8 @@ class Settings(BaseSettings):
     # Demo pública
     demo_daily_limit: int = 100
     demo_session_limit: int = 10
+    # Perguntas ao modelo por minuto, somando todos os visitantes (0 = sem limite).
+    demo_per_minute_limit: int = 6
     demo_timezone: str = "America/Belem"
     demo_state_dir: Path = Path("/tmp/rag-reforma-demo")
     demo_mode: Literal["completo", "trechos"] = "completo"

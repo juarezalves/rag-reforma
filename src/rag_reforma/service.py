@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import logging
-import threading
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -12,14 +11,19 @@ from typing import Any
 from rag_reforma.config import Settings, get_settings
 from rag_reforma.graph.build import RagDeps, Retriever, build_graph
 from rag_reforma.graph.citations import Citation
-from rag_reforma.graph.guards import PLANNING_MESSAGE, PLANNING_REASON, asks_tax_planning
+from rag_reforma.graph.guards import (
+    PLANNING_MESSAGE,
+    PLANNING_REASON,
+    asks_tax_planning,
+    clean_question,
+)
 from rag_reforma.graph.prompts import ABSTAIN_MESSAGE
 from rag_reforma.ingest.corpus import Chunk, load_chunks
+from rag_reforma.llm import redact
 from rag_reforma.retrieval.glossary import Glossary
 from rag_reforma.retrieval.search import OpenGate, RerankerGate, SearchIndex
 
 log = logging.getLogger(__name__)
-_lock = threading.Lock()
 
 EXTRACTIVE_INTRO = (
     "Agora não consigo escrever um resumo, mas estes são os artigos da lei que tratam da "
@@ -28,7 +32,9 @@ EXTRACTIVE_INTRO = (
 
 
 def _dense_cache(settings: Settings, chunks: list[Chunk]) -> Path:
-    digest = hashlib.sha256("".join(c.id + c.texto for c in chunks).encode()).hexdigest()[:12]
+    # O vetor é calculado sobre search_text (rótulo, títulos e texto); o hash usa o mesmo.
+    joined = "\x1f".join(c.id + "\x1e" + c.search_text for c in chunks)
+    digest = hashlib.sha256(joined.encode()).hexdigest()[:12]
     slug = settings.dense_model.replace("/", "_")
     return settings.index_dir / f"denso-{slug}-{digest}.npy"
 
@@ -145,7 +151,8 @@ def check_setup(settings: Settings, call_model: bool = True) -> list[tuple[str, 
         text = reply.content if isinstance(reply.content, str) else str(reply.content)
         checks.append(("chamada ao modelo", True, text.strip()[:60]))
     except Exception as exc:
-        checks.append(("chamada ao modelo", False, f"{type(exc).__name__}: {str(exc)[:300]}"))
+        detail = redact(f"{type(exc).__name__}: {str(exc)[:300]}")
+        checks.append(("chamada ao modelo", False, detail))
     return checks
 
 
@@ -178,8 +185,8 @@ def get_graph():
 
 def ask(question: str, graph=None) -> dict[str, Any]:
     graph = graph or get_graph()
-    with _lock:  # o cross-encoder e o modelo denso não são feitos para chamadas paralelas
-        state = graph.invoke({"question": question})
+    # A trava dos modelos locais fica dentro do Retriever, só na busca e no porteiro.
+    state = graph.invoke({"question": clean_question(question)})
     return {
         "pergunta": question,
         "resposta": state["answer"],
@@ -211,9 +218,9 @@ def ask_extractive(question: str, retriever: Retriever | None = None, n: int = 3
             "motivo_da_recusa": PLANNING_REASON,
         }
     retriever = retriever or get_retriever()
-    with _lock:
-        _, candidates = retriever.search(question)
-        score, context = retriever.judge(question, candidates)
+    question = clean_question(question)
+    _, candidates = retriever.search(question)
+    score, context = retriever.judge(question, candidates)
     if not context:
         return {
             **base,

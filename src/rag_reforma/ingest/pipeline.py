@@ -176,6 +176,15 @@ def process(
             "sha256": meta.get("sha256"),
             **{k: report[source.id][k] for k in ("artigos", "anexos", "trechos")},
         }
+    # Um .jsonl que sobrou de outra rodada continua sendo buscado pela demo, mas não entra
+    # no manifesto que ela mostra. Avisa em vez de apagar: pode ser o único corpus que há.
+    generated = {corpus_dir / f"{source_id}.jsonl" for source_id in manifest}
+    for stale in sorted(set(corpus_dir.glob("*.jsonl")) - generated):
+        log.warning(
+            "%s não foi gerado nesta rodada e ainda será buscado; apague-o se a norma saiu",
+            stale.name,
+        )
+        report.setdefault("_avisos", {}).setdefault("trechos_antigos", []).append(stale.name)
     if manifest:
         corpus_dir.mkdir(parents=True, exist_ok=True)
         (corpus_dir / "manifesto.json").write_text(

@@ -30,8 +30,20 @@ except Exception:  # sem secrets.toml local: segue com o .env
 os.environ.setdefault("LLM_RETRY_WAITS", "3")
 
 from rag_reforma.config import get_settings  # noqa: E402
-from rag_reforma.demo import DailyQuota, decide_mode, load_examples, load_ready_answers  # noqa: E402
-from rag_reforma.graph.prompts import DISCLAIMER  # noqa: E402
+from rag_reforma.demo import (  # noqa: E402
+    DailyQuota,
+    MinuteLimiter,
+    decide_mode,
+    load_examples,
+    load_ready_answers,
+)
+from rag_reforma.graph.guards import (  # noqa: E402
+    MAX_QUESTION_CHARS,
+    asks_tax_planning,
+    clean_question,
+)
+from rag_reforma.graph.prompts import ABSTAIN_MESSAGE, DISCLAIMER  # noqa: E402
+from rag_reforma.llm import redact  # noqa: E402
 from rag_reforma.service import ask, ask_extractive, get_graph, get_retriever  # noqa: E402
 
 log = logging.getLogger("demo")
@@ -56,25 +68,46 @@ def quota() -> DailyQuota:
     )
 
 
+@st.cache_resource
+def per_minute() -> MinuteLimiter:
+    return MinuteLimiter(settings.demo_per_minute_limit)
+
+
 @st.cache_data
 def manifest() -> dict:
     path = settings.corpus_dir / "manifesto.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
 
+def md(text: str) -> str:
+    """Texto pronto para st.markdown: "R$ 600,00 ... R$ 40.500,00" não pode virar fórmula."""
+    return text.replace("\\", "\\\\").replace("$", "\\$")
+
+
 def show(result: dict) -> None:
-    st.markdown(result["resposta"])
+    st.markdown(md(result["resposta"]))
     for fonte in result.get("fontes", []):
         with st.expander(f"[{fonte['number']}] {fonte['rotulo']}"):
             if fonte.get("caminho"):
-                st.caption(fonte["caminho"])
-            st.write(fonte["trecho"])
+                st.caption(md(fonte["caminho"]))
+            st.markdown(md(fonte["trecho"]))
             st.markdown(f"[Ler no site do Planalto]({fonte['url']})")
     if result.get("status") == "answered":
         st.caption(DISCLAIMER)
 
 
+def extractive(question: str) -> dict:
+    try:
+        return ask_extractive(question, retriever())
+    except Exception as exc:  # corpus ausente ou modelo local que não carregou
+        log.error("falha na busca: %s", redact(f"{type(exc).__name__}: {exc}"))
+        return {"resposta": ABSTAIN_MESSAGE, "status": "abstained", "fontes": []}
+
+
 def answer(question: str) -> dict:
+    # Pedido de planejamento é recusado sem modelo; não gasta a cota do dia nem a da visita.
+    if asks_tax_planning(question):
+        return extractive(question)
     used = st.session_state.get("perguntas", 0)
     mode, notice = decide_mode(
         has_llm=bool(settings.llm_model),
@@ -82,18 +115,20 @@ def answer(question: str) -> dict:
         session_used=used,
         session_limit=settings.demo_session_limit,
         quota=quota(),
+        per_minute=per_minute(),
     )
     if notice:
         st.info(notice)
     if mode == "trechos":
-        return ask_extractive(question, retriever())
+        return extractive(question)
     st.session_state["perguntas"] = used + 1
     try:
         return ask(question, graph())
-    except Exception:  # cota do provedor, rede, chave inválida: a demo não pode cair
-        log.exception("falha ao chamar o modelo")
+    except Exception as exc:  # cota do provedor, rede, chave inválida: a demo não pode cair
+        # Só o tipo e a mensagem, sem a chave; a pergunta do visitante não vai para o log.
+        log.error("falha ao chamar o modelo: %s", redact(f"{type(exc).__name__}: {exc}"))
         st.info("O modelo não respondeu agora. Mostro os artigos da lei, sem resumo.")
-        return ask_extractive(question, retriever())
+        return extractive(question)
 
 
 st.title("Reforma tributária: tira-dúvidas com a lei")
@@ -101,6 +136,11 @@ st.write(
     "Pergunte sobre o IBS, a CBS, o Imposto Seletivo e a transição. A resposta vem só do "
     "texto oficial da lei e cita o artigo. Quando a lei não cobre a pergunta, ou quando ela "
     "pede planejamento para o seu caso, a resposta diz isso."
+)
+st.caption(
+    "Sua pergunta é enviada ao provedor do modelo de linguagem. No plano gratuito, ele pode "
+    "usar o texto para melhorar os próprios produtos. Não escreva nome, CPF, CNPJ ou outros "
+    "dados seus ou da sua empresa."
 )
 fontes = manifest()
 if fontes:
@@ -116,10 +156,12 @@ chosen = None
 for i, example in enumerate(examples):
     if st.button(example, key=f"ex{i}", use_container_width=True):
         chosen = example
+        # O campo tem key: o exemplo entra pelo estado, e o que a pessoa editar depois fica.
+        st.session_state["pergunta"] = example
 
-question = st.text_input("Sua pergunta", value=chosen or "", max_chars=400)
+question = st.text_input("Sua pergunta", key="pergunta", max_chars=MAX_QUESTION_CHARS)
 if st.button("Perguntar", type="primary") or chosen:
-    question = question.strip()
+    question = clean_question(question)
     if not question:
         st.warning("Escreva uma pergunta.")
     elif question in ready:

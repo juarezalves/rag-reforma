@@ -64,7 +64,7 @@ def _processar(args) -> None:
     s = get_settings()
     report = process(load_sources(s.sources_file), s.raw_dir, s.corpus_dir, s.chunk_max_chars)
     print(json.dumps(report, indent=2, ensure_ascii=False))
-    if not report:
+    if not any(key != "_avisos" for key in report):
         sys.exit("Nada processado: rode `rag-reforma baixar` antes.")
 
 
