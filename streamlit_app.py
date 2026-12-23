@@ -17,9 +17,8 @@ import streamlit as st
 warnings.filterwarnings("ignore", message=".*Pydantic V1 functionality.*")
 warnings.filterwarnings("ignore", message=".*fixed sampling defaults.*")
 
-st.set_page_config(page_title="Reforma tributária: tira-dúvidas com a lei", page_icon="⚖️")
-
-# Os Secrets do Streamlit viram variáveis de ambiente antes de ler a configuração.
+# Os Secrets do Streamlit viram variáveis de ambiente antes de ler a configuração. Ler os
+# Secrets não desenha nada na tela, então pode vir antes do set_page_config.
 try:
     for key, value in st.secrets.items():
         if isinstance(value, str):
@@ -28,6 +27,24 @@ except Exception:  # sem secrets.toml local: segue com o .env
     pass
 # Na demo, uma nova tentativa curta quando o modelo está sobrecarregado; depois, modo trechos.
 os.environ.setdefault("LLM_RETRY_WAITS", "3")
+REPO_URL = os.environ.get("REPO_URL", "").strip()
+if not REPO_URL.startswith("https://"):
+    REPO_URL = ""
+
+st.set_page_config(
+    page_title="Tira-dúvidas da reforma tributária: IBS, CBS e Imposto Seletivo com a lei",
+    page_icon="⚖️",
+    layout="centered",
+    menu_items={
+        "About": (
+            "Tira-dúvidas da reforma tributária do consumo (IBS, CBS e Imposto Seletivo) com "
+            "base só no texto oficial da LC 214/2025 e da EC 132/2023. Projeto de código "
+            "aberto; não é consultoria."
+        ),
+        "Report a bug": f"{REPO_URL}/issues" if REPO_URL else None,
+        "Get help": None,
+    },
+)
 
 from rag_reforma.config import get_settings  # noqa: E402
 from rag_reforma.demo import (  # noqa: E402
@@ -84,16 +101,35 @@ def md(text: str) -> str:
     return text.replace("\\", "\\\\").replace("$", "\\$")
 
 
-def show(result: dict) -> None:
-    st.markdown(md(result["resposta"]))
-    for fonte in result.get("fontes", []):
-        with st.expander(f"[{fonte['number']}] {fonte['rotulo']}"):
-            if fonte.get("caminho"):
-                st.caption(md(fonte["caminho"]))
-            st.markdown(md(fonte["trecho"]))
-            st.markdown(f"[Ler no site do Planalto]({fonte['url']})")
-    if result.get("status") == "answered":
-        st.caption(DISCLAIMER)
+def status_badge(result: dict, ready: bool) -> None:
+    if result.get("status") != "answered":
+        st.badge("Sem base na lei para responder", icon=":material/block:", color="orange")
+    elif result.get("modo") == "trechos":
+        st.badge("Artigos da lei, sem resumo", icon=":material/menu_book:", color="blue")
+    else:
+        st.badge("Com base na lei", icon=":material/gavel:", color="green")
+    if ready:
+        st.badge("Resposta pronta", icon=":material/bolt:", color="gray")
+
+
+def show(result: dict, ready: bool = False) -> None:
+    with st.container(border=True):
+        status_badge(result, ready)
+        st.markdown(md(result["resposta"]))
+        fontes = result.get("fontes", [])
+        if fontes:
+            st.markdown("**Artigos citados**")
+        for fonte in fontes:
+            with st.expander(f"[{fonte['number']}] {fonte['rotulo']}", icon=":material/gavel:"):
+                if fonte.get("caminho"):
+                    st.caption(md(fonte["caminho"]))
+                st.markdown(md(fonte["trecho"]))
+                if str(fonte.get("url", "")).startswith("https://"):
+                    st.markdown(f"[Ler o artigo no site do Planalto]({fonte['url']})")
+        if result.get("status") == "answered":
+            st.caption(DISCLAIMER)
+        if ready:
+            st.caption("Resposta pronta, gerada antes com o mesmo sistema.")
 
 
 def extractive(question: str) -> dict:
@@ -131,49 +167,111 @@ def answer(question: str) -> dict:
         return extractive(question)
 
 
-st.title("Reforma tributária: tira-dúvidas com a lei")
-st.write(
-    "Pergunte sobre o IBS, a CBS, o Imposto Seletivo e a transição. A resposta vem só do "
-    "texto oficial da lei e cita o artigo. Quando a lei não cobre a pergunta, ou quando ela "
-    "pede planejamento para o seu caso, a resposta diz isso."
+def submit() -> None:
+    st.session_state["enviar"] = True
+
+
+def use_example(example: str) -> None:
+    # O campo tem key: o exemplo entra pelo estado, e o que a pessoa editar depois fica.
+    st.session_state["pergunta"] = example
+    st.session_state["enviar"] = True
+
+
+# Só aparência: alinha à esquerda o texto dos exemplos. Não leva texto do visitante.
+st.html(
+    """<style>
+    .st-key-exemplos button p { text-align: left; }
+    .st-key-exemplos button { justify-content: flex-start; min-height: 3.2rem; }
+    </style>"""
 )
-st.caption(
-    "Sua pergunta é enviada ao provedor do modelo de linguagem. No plano gratuito, ele pode "
-    "usar o texto para melhorar os próprios produtos. Não escreva nome, CPF, CNPJ ou outros "
-    "dados seus ou da sua empresa."
+
+ready_answers = load_ready_answers(settings.ready_answers_file)
+examples = load_examples(settings.examples_file)
+
+st.markdown(
+    ":green-badge[IBS] :green-badge[CBS] :green-badge[Imposto Seletivo] "
+    ":gray-badge[LC 214/2025] :gray-badge[EC 132/2023]"
 )
+st.title("Tira-dúvidas da reforma tributária")
+st.markdown(
+    "Pergunte do seu jeito sobre a reforma tributária do consumo. A resposta vem **só do "
+    "texto oficial da lei** e mostra o artigo de onde saiu."
+)
+
+with st.container(border=True):
+    st.text_input(
+        "Sua pergunta",
+        key="pergunta",
+        max_chars=MAX_QUESTION_CHARS,
+        placeholder="Ex.: Quem é nanoempreendedor paga IBS e CBS?",
+        on_change=submit,
+    )
+    st.button(
+        "Perguntar",
+        key="perguntar",
+        type="primary",
+        icon=":material/search:",
+        on_click=submit,
+    )
+    st.caption(
+        ":material/lock: Sua pergunta vai para o provedor do modelo de linguagem, que no "
+        "plano gratuito pode usar o texto para melhorar os próprios produtos. Não escreva "
+        "nome, CPF, CNPJ ou outros dados seus ou da sua empresa."
+    )
+
+if st.session_state.pop("enviar", False):
+    question = clean_question(st.session_state.get("pergunta", ""))
+    if not question:
+        st.warning("Escreva uma pergunta.")
+    elif question in ready_answers:
+        show(ready_answers[question], ready=True)
+    else:
+        with st.spinner("Procurando na lei..."):
+            result = answer(question)
+        show(result)
+
+st.markdown("#### Ou comece por um exemplo")
+with st.container(key="exemplos"):
+    cols = st.columns(2)
+    for i, example in enumerate(examples):
+        cols[i % 2].button(
+            example,
+            key=f"ex{i}",
+            icon=":material/chat_bubble:",
+            width="stretch",
+            on_click=use_example,
+            args=(example,),
+        )
+
+with st.container(border=True):
+    faz, nao_faz = st.columns(2)
+    with faz:
+        st.markdown("**:material/check_circle: O que faz**")
+        st.markdown(
+            "- Responde com base no texto oficial da lei\n"
+            "- Mostra o artigo e o link para o Planalto\n"
+            "- Diz quando a lei não cobre a pergunta"
+        )
+    with nao_faz:
+        st.markdown("**:material/cancel: O que não faz**")
+        st.markdown(
+            "- Não faz planejamento tributário para o seu caso\n"
+            "- Não inventa alíquota que a lei ainda não fixou\n"
+            "- Não substitui um contador"
+        )
+
+st.divider()
 fontes = manifest()
 if fontes:
     datas = sorted({(m.get("baixado_em") or "")[:10] for m in fontes.values()} - {""})
     siglas = ", ".join(m["sigla"] for m in fontes.values())
-    st.caption(f"Normas: {siglas}. Texto do Planalto obtido em {', '.join(datas) or 's.d.'}.")
-
-ready = load_ready_answers(settings.ready_answers_file)
-examples = load_examples(settings.examples_file)
-
-st.subheader("Perguntas de exemplo")
-chosen = None
-for i, example in enumerate(examples):
-    if st.button(example, key=f"ex{i}", use_container_width=True):
-        chosen = example
-        # O campo tem key: o exemplo entra pelo estado, e o que a pessoa editar depois fica.
-        st.session_state["pergunta"] = example
-
-question = st.text_input("Sua pergunta", key="pergunta", max_chars=MAX_QUESTION_CHARS)
-if st.button("Perguntar", type="primary") or chosen:
-    question = clean_question(question)
-    if not question:
-        st.warning("Escreva uma pergunta.")
-    elif question in ready:
-        show(ready[question])
-        st.caption("Resposta pronta, gerada antes com o mesmo sistema.")
-    else:
-        with st.spinner("Procurando na lei..."):
-            show(answer(question))
-
+    st.caption(
+        f":material/menu_book: Normas: {siglas}. Texto do Planalto obtido em "
+        f"{', '.join(datas) or 's.d.'}."
+    )
 if settings.llm_model:
-    st.caption(f"Respostas com modelo restantes hoje: {quota().remaining()}.")
+    st.caption(f":material/timer: Respostas com modelo restantes hoje: {quota().remaining()}.")
 st.caption(
-    "Projeto de código aberto. Não é consultoria e não substitui um contador. "
-    + (f"[Código]({os.environ['REPO_URL']})" if os.environ.get("REPO_URL") else "")
+    "Projeto de código aberto. Resposta informativa, não é consultoria e não substitui um "
+    "contador." + (f" [:material/code: Código no GitHub]({REPO_URL})" if REPO_URL else "")
 )

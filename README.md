@@ -1,20 +1,23 @@
-# RAG da Reforma: tira-dúvidas da reforma tributária para pequenos negócios
+# Tira-dúvidas da reforma tributária: IBS, CBS e Imposto Seletivo com a LC 214/2025
 
-Um assistente que responde dúvidas sobre o IBS, a CBS, o Imposto Seletivo e a transição
-com base só no texto oficial da lei, e cita o artigo de onde veio cada informação. Quando a
-lei não cobre a pergunta, ele diz que não sabe. Quando a pergunta pede planejamento para um
-caso específico ("vale a pena sair do Simples?"), ele recusa e indica um contador.
+**[Abrir a demo](https://kiwjudfe7kef7ys5w3wusr.streamlit.app)** · gratuita, sem cadastro
 
-> Status: primeira versão, com demo pública pensada para rodar de graça (modelo e
-> hospedagem). Mesma arquitetura do [rag-acai](https://github.com/juarezalves/rag-acai),
-> adaptada para texto de lei.
+Um assistente de código aberto (RAG) que responde dúvidas de pequenos negócios e prestadores
+de serviço sobre a reforma tributária do consumo: IBS, CBS, Imposto Seletivo, Simples
+Nacional, MEI e nanoempreendedor, split payment, cashback e a transição de PIS, Cofins, ICMS,
+ISS e IPI. A resposta vem só do texto oficial da Lei Complementar 214/2025 e da Emenda
+Constitucional 132/2023 e cita o artigo de onde veio cada informação. Quando a lei não cobre
+a pergunta, ele diz que não sabe. Quando a pergunta pede planejamento para um caso específico
+("vale a pena sair do Simples?"), ele recusa e indica um contador.
+
+> Mesma arquitetura do [rag-acai](https://github.com/juarezalves/rag-acai), adaptada para
+> texto de lei. Modelo e hospedagem rodam em planos gratuitos.
 
 **Resultado medido** nas 48 perguntas do [conjunto de avaliação](eval/perguntas.yaml), com o
-Gemini do plano gratuito, num notebook Windows: respondeu com o artigo da lei 30 das 36
-perguntas sobre a reforma (3 das outras 6 nem chegaram ao modelo, que estava sobrecarregado)
-e recusou as 12 de fora, incluindo os 5 pedidos de planejamento tributário. Das respostas,
-97% citam o artigo esperado, em 6,7 s por pergunta no p50. O caminho até aqui está em
-[Resultados](#resultados).
+Gemini do plano gratuito, num notebook Windows: respondeu 35 das 36 perguntas sobre a
+reforma e recusou as 12 de fora, incluindo os 5 pedidos de planejamento tributário. Das
+respostas, 94% citam o artigo esperado, em 9,6 s por pergunta no p50. O caminho até aqui está
+em [Resultados](#resultados).
 
 ## O problema
 
@@ -188,6 +191,22 @@ Para ninguém esgotar a cota gratuita:
 - **Erro na tela:** `client.showErrorDetails = "none"`; o visitante não vê traceback.
 - **Uma pergunta lenta não trava as outras:** a trava dos modelos locais (reranker e denso)
   cobre só a busca e o porteiro; as chamadas ao LLM ficam fora dela.
+
+### Página para buscadores
+
+A demo é um app Streamlit: a página é montada por JavaScript e os buscadores quase não veem
+o conteúdo dela. Por isso o projeto gera também uma página estática, em HTML puro, com título
+e descrição para o Google, as perguntas de exemplo com as respostas prontas e os artigos
+citados, e um botão para a demo. Ela é publicada pelo GitHub Pages a partir de `docs/`:
+
+```bash
+rag-reforma gerar-exemplos     # respostas prontas (já usadas pela demo)
+rag-reforma pagina --demo https://SEU-APP.streamlit.app --autor "Seu Nome"
+git add docs && git commit -m "Página para buscadores" && git push
+```
+
+No GitHub: Settings > Pages > Deploy from a branch > `main` e pasta `/docs`. O endereço fica
+`https://SEU-USUARIO.github.io/rag-reforma/`.
 
 Para publicar: crie o app no Streamlit Community Cloud apontando para este repositório e o
 arquivo `streamlit_app.py`, e cole em Settings > Secrets o conteúdo de
