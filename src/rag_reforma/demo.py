@@ -11,7 +11,10 @@ from __future__ import annotations
 
 import json
 import threading
-from dataclasses import dataclass
+import time
+from collections import deque
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -67,6 +70,34 @@ class DailyQuota:
             return True
 
 
+@dataclass
+class MinuteLimiter:
+    """Limite de perguntas ao modelo por minuto, somando todos os visitantes.
+
+    O limite por visita fica na sessão do Streamlit, que recomeça a cada recarga da página;
+    sozinho, ele não impede um script de gastar a cota do dia em poucos minutos. Este limite
+    vale para o processo inteiro e não depende de nada que o visitante controle. Ele também
+    respeita o limite por minuto do plano gratuito do provedor.
+    """
+
+    limit: int
+    window_s: float = 60.0
+    clock: Callable[[], float] = time.monotonic
+    _calls: deque = field(default_factory=deque)
+
+    def try_acquire(self) -> bool:
+        if self.limit <= 0:
+            return True
+        with _lock:
+            now = self.clock()
+            while self._calls and now - self._calls[0] >= self.window_s:
+                self._calls.popleft()
+            if len(self._calls) >= self.limit:
+                return False
+            self._calls.append(now)
+            return True
+
+
 def load_examples(path: Path) -> list[str]:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     return [item["pergunta"] for item in data.get("exemplos", [])]
@@ -81,7 +112,12 @@ def load_ready_answers(path: Path) -> dict[str, dict]:
 
 
 def decide_mode(
-    has_llm: bool, demo_mode: str, session_used: int, session_limit: int, quota: DailyQuota
+    has_llm: bool,
+    demo_mode: str,
+    session_used: int,
+    session_limit: int,
+    quota: DailyQuota,
+    per_minute: MinuteLimiter | None = None,
 ) -> tuple[str, str | None]:
     """Escolhe entre resposta do modelo ("completo") e só artigos ("trechos").
 
@@ -94,6 +130,11 @@ def decide_mode(
         return "trechos", (
             f"Você já fez {session_limit} perguntas nesta visita, o limite da demo. "
             "Mostro os artigos da lei, sem resumo."
+        )
+    if per_minute is not None and not per_minute.try_acquire():
+        return "trechos", (
+            "Muita gente perguntando neste minuto. Mostro os artigos da lei, sem resumo; "
+            "tente de novo daqui a pouco."
         )
     if not quota.try_consume():
         return "trechos", (

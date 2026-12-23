@@ -8,6 +8,7 @@ sozinhos em segundos, então vale esperar e tentar de novo; erro de chave ou de 
 from __future__ import annotations
 
 import logging
+import os
 import re
 import time
 from collections.abc import Callable, Sequence
@@ -19,6 +20,23 @@ TRANSIENT = re.compile(
     r"rate limit|timed? ?out|temporarily",
     re.IGNORECASE,
 )
+
+
+_SECRET_NAMES = re.compile(r"(API_KEY|TOKEN|SECRET)$")
+_KEY_SHAPES = re.compile(r"\b(AIza[0-9A-Za-z_\-]{20,}|gsk_[0-9A-Za-z]{20,}|sk-[0-9A-Za-z_\-]{20,})")
+
+
+def redact(text: str) -> str:
+    """Tira de uma mensagem de erro o valor das chaves do ambiente e o que parece uma chave.
+
+    Erro do provedor pode trazer a URL ou o cabeçalho do pedido; isso vai para o log da
+    demo (que o dono do app lê no Streamlit Cloud) e para a saída do `checar`.
+    """
+    for name, value in os.environ.items():
+        value = value.strip()
+        if _SECRET_NAMES.search(name) and len(value) >= 8:
+            text = text.replace(value, "[chave]")
+    return _KEY_SHAPES.sub("[chave]", text)
 
 
 def is_transient(exc: Exception) -> bool:
@@ -46,7 +64,9 @@ class RetryingLLM:
                 if attempt == len(self.waits) or not is_transient(exc):
                     raise
                 log.warning(
-                    "modelo indisponível (%s); nova tentativa em %ss", exc, self.waits[attempt]
+                    "modelo indisponível (%s); nova tentativa em %ss",
+                    redact(f"{type(exc).__name__}: {exc}"),
+                    self.waits[attempt],
                 )
                 self.sleep(self.waits[attempt])
         raise AssertionError("inalcançável")

@@ -46,3 +46,17 @@ PLANNING_PATTERNS = [
 def asks_tax_planning(question: str) -> bool:
     folded = fold(question)
     return any(p.search(folded) for p in PLANNING_PATTERNS)
+
+
+MAX_QUESTION_CHARS = 400
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+
+
+def clean_question(question: str, max_chars: int = MAX_QUESTION_CHARS) -> str:
+    """Pergunta pronta para ir ao prompt: sem caracteres de controle, sem < e >, uma linha.
+
+    O < e o > saem para que ninguém feche a marcação <pergunta> do prompt e escreva fora
+    dela. O limite também vale no servidor: o max_chars do campo da demo é só no navegador.
+    """
+    text = _CONTROL.sub(" ", question or "").replace("<", " ").replace(">", " ")
+    return re.sub(r"\s+", " ", text).strip()[:max_chars].strip()

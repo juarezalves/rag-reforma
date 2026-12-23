@@ -41,6 +41,26 @@ class Citation(BaseModel):
     trecho: str
 
 
+_MD_IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
+_MD_LINK = re.compile(r"\[([^\]]+)\]\((?:[^)]*)\)")
+_URL = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
+_HTML_TAG = re.compile(r"</?[a-zA-Z][^>]*>")
+
+
+def clean_markup(text: str) -> str:
+    """Tira da resposta do modelo imagens, links, endereços e marcação HTML.
+
+    A demo mostra a resposta como Markdown. Sem isso, uma pergunta com instrução embutida
+    poderia fazer aparecer um link para um site falso, ou uma imagem externa, numa página
+    que se apresenta como o texto da lei. As citações [1], [2] não têm parênteses depois e
+    ficam como estão.
+    """
+    text = _MD_IMAGE.sub("", text)
+    text = _MD_LINK.sub(r"\1", text)
+    text = _URL.sub("", text)
+    return _HTML_TAG.sub("", text)
+
+
 def format_context(hits: Sequence[Hit]) -> str:
     parts = []
     for i, h in enumerate(hits, start=1):
@@ -48,6 +68,11 @@ def format_context(hits: Sequence[Hit]) -> str:
         where = f" ({c.caminho})" if c.caminho else ""
         parts.append(f"[{i}] {c.rotulo}{where}\n{c.texto}")
     return "\n\n".join(parts)
+
+
+def _support(hit: Hit) -> str:
+    c = hit.chunk
+    return f"{c.rotulo}\n{c.caminho}\n{c.texto}"
 
 
 def is_abstention(answer: str) -> bool:
@@ -123,7 +148,9 @@ def validate_answer(answer: str, hits: Sequence[Hit]) -> tuple[str, list[Citatio
             if sentence.strip():
                 removed.append(f"citação inexistente: {sentence.strip()}")
             continue
-        support = [hits[n - 1].chunk.texto for n in cited] or [h.chunk.texto for h in hits]
+        # O rótulo entra no apoio: "LC 214/2025, art. 26" traz o ano da lei, que o modelo
+        # repete ("pela LC 214/2025...") sem que o texto do artigo diga 2025.
+        support = [_support(hits[n - 1]) for n in cited] or [_support(h) for h in hits]
         missing = unsupported_numbers(CITATION.sub("", sentence), support)
         if missing:
             removed.append(f"número fora dos trechos ({', '.join(missing)}): {sentence.strip()}")
