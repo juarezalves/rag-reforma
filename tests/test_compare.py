@@ -96,7 +96,13 @@ def test_compare_reorder_variants_report_time(tmp_path, sample_chunks):
     save_chunks(corpus / "lc214.jsonl", sample_chunks)
     settings = Settings(raw_dir=raw, corpus_dir=corpus)
     items = load_dataset(PROJECT_ROOT / "eval" / "perguntas.yaml")
-    result = compare(items, settings, load_sources(settings.sources_file), gate=CachingGate(), rerank_candidates=[10, 5])
+    result = compare(
+        items,
+        settings,
+        load_sources(settings.sources_file),
+        gate=CachingGate(),
+        rerank_candidates=[10, 5],
+    )
     reorder = [n for n in result["variantes"] if "reordena" in n]
     assert [n.split()[-1] for n in reorder] == ["5", "10"]
     assert all("tempo_sem_cache_s" in result["variantes"][n]["resumo"] for n in reorder)

@@ -86,7 +86,7 @@ def _avaliar(args) -> None:
         report = evaluate_retrieval(items, get_retriever())
         mode = "busca"
     else:
-        report = evaluate_full(items, ask)
+        report = evaluate_full(items, ask, pause_s=args.pausa)
         mode = "completo"
     path = save_report(report, PROJECT_ROOT / "eval" / "resultados", mode)
     print(json.dumps(report["resumo"], indent=2, ensure_ascii=False))
@@ -187,6 +187,12 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("avaliar", help="roda o conjunto de avaliação")
     p.add_argument("--sem-llm", action="store_true", help="só busca, porteiro e travas")
     p.add_argument("--limite", type=int, default=0, help="avalia só as N primeiras perguntas")
+    p.add_argument(
+        "--pausa",
+        type=float,
+        default=8.0,
+        help="segundos entre perguntas no modo completo (limite por minuto do plano gratuito)",
+    )
     p.set_defaults(func=_avaliar)
 
     p = sub.add_parser("comparar", help="compara configurações de busca, sem LLM")

@@ -70,4 +70,6 @@ def test_repeated_terms_do_not_double_the_weight():
 def test_year_does_not_pull_generic_terms(glossary):
     expanded = glossary.expand("Qual a alíquota da CBS em 2026?")
     assert expanded == "Qual a alíquota da CBS em 2026?"
-    assert "antes do fornecimento" in glossary.expand("Se o cliente pagar antes de eu prestar o serviço?")
+    assert "antes do fornecimento" in glossary.expand(
+        "Se o cliente pagar antes de eu prestar o serviço?"
+    )

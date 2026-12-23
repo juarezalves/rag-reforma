@@ -59,3 +59,18 @@ def test_extractive_mode(retriever):
 def test_empty_corpus_has_clear_error(tmp_path):
     with pytest.raises(RuntimeError, match="rag-reforma baixar"):
         make_index(Settings(corpus_dir=tmp_path))
+
+
+def test_evaluate_full_survives_quota_errors():
+    calls = []
+
+    def flaky(q):
+        calls.append(q)
+        if len(calls) == 2:
+            raise RuntimeError("429 RESOURCE_EXHAUSTED")
+        return {"status": "answered", "resposta": "ok", "fontes": []}
+
+    waits = []
+    report = evaluate_full(ITEMS[:3], flaky, pause_s=8.0, sleep=waits.append)
+    assert report["resumo"]["erros"] == [ITEMS[1].id]
+    assert waits == [8.0, 8.0]

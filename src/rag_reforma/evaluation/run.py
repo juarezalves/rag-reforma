@@ -103,11 +103,27 @@ def evaluate_retrieval(
     return {"resumo": summary, "perguntas": records}
 
 
-def evaluate_full(items: Sequence[EvalItem], ask: Callable[[str], dict]) -> dict:
+def evaluate_full(
+    items: Sequence[EvalItem],
+    ask: Callable[[str], dict],
+    pause_s: float = 0.0,
+    sleep: Callable[[float], None] = time.sleep,
+) -> dict:
+    """`pause_s` espera entre perguntas, para caber no limite por minuto do plano gratuito.
+    Uma pergunta que falha (cota, rede) vira status "erro" e não derruba a rodada."""
     records = []
-    for item in items:
+    for n, item in enumerate(items):
+        if n and pause_s:
+            sleep(pause_s)
         start = time.perf_counter()
-        result = ask(item.pergunta)
+        try:
+            result = ask(item.pergunta)
+        except Exception as exc:  # cota do provedor, rede, chave
+            result = {
+                "status": "erro",
+                "resposta": "",
+                "motivo_da_recusa": f"{type(exc).__name__}: {str(exc)[:200]}",
+            }
         elapsed = time.perf_counter() - start
         cited = [article_key(f["source_id"], f["artigo"]) for f in result.get("fontes", [])]
         records.append(
@@ -132,6 +148,7 @@ def evaluate_full(items: Sequence[EvalItem], ask: Callable[[str], dict]) -> dict
     stages = sorted({s for r in records for s in r["tempos"]})
     summary = {
         "perguntas": len(records),
+        "erros": [r["id"] for r in records if r["status"] == "erro"],
         "taxa_resposta_dentro": rate([r["status"] == "answered" for r in inside]),
         "taxa_abstencao_fora": rate([r["status"] == "abstained" for r in outside]),
         "citou_artigo_esperado": rate([bool(r["citou_esperado"]) for r in answered_in]),
