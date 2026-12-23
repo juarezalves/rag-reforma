@@ -1,7 +1,7 @@
 # Perguntas de exemplo da demo. `rag-reforma gerar-exemplos` grava a resposta de cada uma em
 # data/respostas_prontas.json, que a demo mostra sem gastar a cota do dia.
 exemplos:
-  - pergunta: "Em 2026 já vou ter que pagar IBS e CBS de verdade?"
+  - pergunta: "Em 2026 eu continuo pagando PIS e Cofins normalmente?"
   - pergunta: "Sou autônomo e faturo menos da metade do limite do MEI. Tenho que pagar IBS e CBS?"
   - pergunta: "Quem é do Simples Nacional continua pagando tudo pelo Simples depois da reforma?"
   - pergunta: "Uma clínica de saúde vai pagar a alíquota cheia de IBS e CBS?"

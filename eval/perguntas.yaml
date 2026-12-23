@@ -39,8 +39,9 @@ perguntas:
   - {id: d20, escopo: dentro, tipo: popular, artigos: [lc214:112], pergunta: "Como funciona o cashback do imposto e quem tem direito?"}
   - {id: d21, escopo: dentro, tipo: tecnica, artigos: [lc214:409], pergunta: "O que é o Imposto Seletivo?"}
   - {id: d22, escopo: dentro, tipo: popular, artigos: [lc214:409], pergunta: "O imposto do pecado vai incidir sobre o quê?"}
-  - {id: d23, escopo: dentro, tipo: tecnica, artigos: [lc214:31, lc214:32], pergunta: "Como funciona o split payment do IBS e da CBS?"}
-  - {id: d24, escopo: dentro, tipo: popular, artigos: [lc214:31, lc214:32, lc214:33], pergunta: "O imposto vai ser descontado direto quando o cliente pagar no cartão ou no Pix?"}
+  # d23 e d24: os arts. 31 a 35 formam a subseção do split payment (recolhimento na liquidação financeira).
+  - {id: d23, escopo: dentro, tipo: tecnica, artigos: [lc214:31, lc214:32, lc214:33, lc214:34, lc214:35], pergunta: "Como funciona o split payment do IBS e da CBS?"}
+  - {id: d24, escopo: dentro, tipo: popular, artigos: [lc214:31, lc214:32, lc214:33, lc214:34, lc214:35], pergunta: "O imposto vai ser descontado direto quando o cliente pagar no cartão ou no Pix?"}
   # Regras gerais
   - {id: d27, escopo: dentro, tipo: popular, artigos: [lc214:5], pergunta: "Brinde que eu dou para cliente paga IBS e CBS?"}
   - {id: d28, escopo: dentro, tipo: tecnica, artigos: [lc214:8], pergunta: "A exportação de serviços paga IBS e CBS?"}
