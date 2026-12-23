@@ -121,6 +121,7 @@ cp .env.example .env                          # defina LLM_MODEL e a chave gratu
 
 rag-reforma baixar          # baixa as normas do Planalto para data/raw/ (plano B abaixo)
 rag-reforma processar       # gera data/corpus/*.jsonl e mostra artigos por fonte
+rag-reforma checar          # confere corpus, modelo, pacote e chave com uma chamada
 rag-reforma perguntar "Em 2026 já vou ter que pagar IBS e CBS de verdade?"
 rag-reforma perguntar --trechos "Quem é nanoempreendedor?"   # sem modelo
 rag-reforma demo            # abre a demo no navegador

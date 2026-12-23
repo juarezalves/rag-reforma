@@ -1,6 +1,7 @@
 """Linha de comando do rag-reforma.
 
-Comandos: baixar, importar, processar, perguntar, avaliar, comparar, gerar-exemplos e demo.
+Comandos: baixar, importar, processar, checar, perguntar, avaliar, comparar,
+gerar-exemplos e demo.
 """
 
 from __future__ import annotations
@@ -74,6 +75,34 @@ def _perguntar(args) -> None:
     _print_answer(ask_extractive(question) if args.trechos else ask(question))
 
 
+def _print_checks(checks) -> bool:
+    for name, ok, detail in checks:
+        print(f"  [{'ok' if ok else 'FALHA'}] {name}: {detail}")
+    return all(ok for _, ok, _ in checks)
+
+
+def _require_llm() -> None:
+    """Confere a configuração do modelo antes de gastar tempo com a rodada inteira."""
+    from rag_reforma.service import check_setup
+
+    print("Conferindo o modelo...")
+    if not _print_checks(check_setup(get_settings())):
+        sys.exit("\nCorrija o item com FALHA e rode de novo (ou `rag-reforma checar`).")
+    print()
+
+
+def _checar(args) -> None:
+    from rag_reforma.ingest.corpus import load_chunks
+    from rag_reforma.service import check_setup
+
+    s = get_settings()
+    chunks = load_chunks(s.corpus_dir)
+    print(f"  [{'ok' if chunks else 'FALHA'}] corpus: {len(chunks)} trechos em {s.corpus_dir}")
+    print(f"  [ok] reranker: {s.reranker_model}, reordena {s.rerank_candidates}")
+    ok = _print_checks(check_setup(s, call_model=not args.sem_chamada))
+    sys.exit(0 if ok and chunks else 1)
+
+
 def _avaliar(args) -> None:
     from rag_reforma.evaluation.dataset import load_dataset
     from rag_reforma.evaluation.run import evaluate_full, evaluate_retrieval, save_report
@@ -86,6 +115,7 @@ def _avaliar(args) -> None:
         report = evaluate_retrieval(items, get_retriever())
         mode = "busca"
     else:
+        _require_llm()
         report = evaluate_full(items, ask, pause_s=args.pausa)
         mode = "completo"
     path = save_report(report, PROJECT_ROOT / "eval" / "resultados", mode)
@@ -131,6 +161,8 @@ def _gerar_exemplos(args) -> None:
     from rag_reforma.service import ask, ask_extractive
 
     s = get_settings()
+    if s.llm_model:
+        _require_llm()
     answers = []
     for question in load_examples(s.examples_file):
         result = ask(question) if s.llm_model else ask_extractive(question)
@@ -160,6 +192,8 @@ def main(argv: list[str] | None = None) -> None:
     # Aviso do langchain-core no Python 3.14 sobre o Pydantic V1: não afeta o projeto, que
     # usa só o Pydantic 2.
     warnings.filterwarnings("ignore", message=".*Pydantic V1 functionality.*")
+    # Os Gemini 3 ignoram a temperatura e avisam a cada chamada; não muda o resultado.
+    warnings.filterwarnings("ignore", message=".*fixed sampling defaults.*")
     # No Git Bash do Windows a saída pode não ser UTF-8: um acento não pode derrubar o comando.
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -194,6 +228,10 @@ def main(argv: list[str] | None = None) -> None:
         help="segundos entre perguntas no modo completo (limite por minuto do plano gratuito)",
     )
     p.set_defaults(func=_avaliar)
+
+    p = sub.add_parser("checar", help="confere corpus, modelo, pacote e chave (1 chamada)")
+    p.add_argument("--sem-chamada", action="store_true", help="não chama o modelo")
+    p.set_defaults(func=_checar)
 
     p = sub.add_parser("comparar", help="compara configurações de busca, sem LLM")
     p.add_argument("--porteiro", action="store_true", help="mede também o porteiro (mais lento)")

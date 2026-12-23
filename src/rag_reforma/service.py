@@ -85,6 +85,67 @@ def make_llm(settings: Settings):
     )
 
 
+PROVIDER_SETUP = {
+    # prefixo do LLM_MODEL: (pacote, extra do pip, variáveis de chave aceitas)
+    "google_genai": ("langchain_google_genai", "gemini", ("GOOGLE_API_KEY", "GEMINI_API_KEY")),
+    "groq": ("langchain_groq", "groq", ("GROQ_API_KEY",)),
+    "openai": ("langchain_openai", "openai", ("OPENAI_API_KEY",)),
+    "anthropic": ("langchain_anthropic", "anthropic", ("ANTHROPIC_API_KEY",)),
+}
+
+
+def check_setup(settings: Settings, call_model: bool = True) -> list[tuple[str, bool, str]]:
+    """Confere o que o modo completo precisa, na ordem em que costuma falhar.
+
+    Nunca mostra a chave: diz só se a variável existe e quantos caracteres tem.
+    """
+    import importlib.util
+    import os
+
+    checks: list[tuple[str, bool, str]] = []
+    env_path = settings.model_config.get("env_file")
+    model = (settings.llm_model or "").strip()
+    has_env = bool(env_path and Path(env_path).exists())
+    # Sem .env ainda dá para configurar por variável de ambiente (é o caso da demo publicada).
+    checks.append((".env", has_env or bool(model), str(env_path) if has_env else "não existe"))
+    checks.append(("LLM_MODEL", bool(model), model or "vazio: defina no .env"))
+    if not model:
+        return checks
+    provider = model.split(":", 1)[0] if ":" in model else ""
+    if provider not in PROVIDER_SETUP:
+        checks.append(
+            ("provedor", False, f"'{provider or model}': use provedor:modelo, ex. google_genai:...")
+        )
+        return checks
+    package, extra, keys = PROVIDER_SETUP[provider]
+    installed = importlib.util.find_spec(package) is not None
+    checks.append(
+        (
+            "pacote do provedor",
+            installed,
+            package if installed else f'falta: pip install -e ".[{extra}]"',
+        )
+    )
+    found = [k for k in keys if os.environ.get(k, "").strip()]
+    detail = (
+        f"{found[0]} com {len(os.environ[found[0]].strip())} caracteres"
+        if found
+        else f"nenhuma destas no .env: {', '.join(keys)}"
+    )
+    checks.append(("chave", bool(found), detail))
+    if not (installed and found and call_model):
+        return checks
+    try:
+        from langchain_core.messages import HumanMessage
+
+        reply = make_llm(settings).invoke([HumanMessage("Responda só: OK")])
+        text = reply.content if isinstance(reply.content, str) else str(reply.content)
+        checks.append(("chamada ao modelo", True, text.strip()[:60]))
+    except Exception as exc:
+        checks.append(("chamada ao modelo", False, f"{type(exc).__name__}: {str(exc)[:300]}"))
+    return checks
+
+
 @lru_cache
 def get_retriever() -> Retriever:
     settings = get_settings()

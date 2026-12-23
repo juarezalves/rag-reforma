@@ -74,3 +74,52 @@ def test_evaluate_full_survives_quota_errors():
     report = evaluate_full(ITEMS[:3], flaky, pause_s=8.0, sleep=waits.append)
     assert report["resumo"]["erros"] == [ITEMS[1].id]
     assert waits == [8.0, 8.0]
+
+
+def test_three_identical_errors_stop_the_run():
+    def broken(q):
+        raise ImportError("Unable to import langchain_google_genai")
+
+    report = evaluate_full(ITEMS, broken)
+    s = report["resumo"]
+    assert s["avaliadas"] == 3 and len(s["erros"]) == 3
+    assert "langchain_google_genai" in s["primeiro_erro"]
+
+
+def test_check_setup_points_to_the_missing_piece(monkeypatch):
+    from rag_reforma.service import check_setup
+
+    for key in ("GOOGLE_API_KEY", "GEMINI_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
+    checks = dict((n, (ok, d)) for n, ok, d in check_setup(Settings(llm_model=None)))
+    assert checks["LLM_MODEL"][0] is False
+
+    checks = {
+        n: (ok, d) for n, ok, d in check_setup(Settings(llm_model="gemini-3.5"), call_model=False)
+    }
+    assert checks["provedor"][0] is False
+
+    checks = {
+        n: (ok, d)
+        for n, ok, d in check_setup(
+            Settings(llm_model="google_genai:gemini-3.5-flash-lite"), call_model=False
+        )
+    }
+    assert checks["chave"] == (False, "nenhuma destas no .env: GOOGLE_API_KEY, GEMINI_API_KEY")
+
+    monkeypatch.setenv("GOOGLE_API_KEY", "abc123")
+    checks = {
+        n: (ok, d)
+        for n, ok, d in check_setup(
+            Settings(llm_model="google_genai:gemini-3.5-flash-lite"), call_model=False
+        )
+    }
+    assert checks["chave"] == (True, "GOOGLE_API_KEY com 6 caracteres")
+    assert "abc123" not in str(checks)
+
+
+def test_env_file_with_bom_is_read(tmp_path, monkeypatch):
+    env = tmp_path / ".env"
+    env.write_text("LLM_MODEL=groq:openai/gpt-oss-120b\n", encoding="utf-8-sig")
+    monkeypatch.delenv("LLM_MODEL", raising=False)
+    assert Settings(_env_file=env).llm_model == "groq:openai/gpt-oss-120b"

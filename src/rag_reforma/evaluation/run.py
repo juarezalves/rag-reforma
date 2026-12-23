@@ -110,9 +110,13 @@ def evaluate_full(
     sleep: Callable[[float], None] = time.sleep,
 ) -> dict:
     """`pause_s` espera entre perguntas, para caber no limite por minuto do plano gratuito.
-    Uma pergunta que falha (cota, rede) vira status "erro" e não derruba a rodada."""
+    Uma pergunta que falha (cota, rede) vira status "erro" e não derruba a rodada. Três erros
+    seguidos com a mesma mensagem param a rodada: é configuração, não acaso."""
     records = []
+    streak: list[str] = []
     for n, item in enumerate(items):
+        if len(streak) >= 3 and len(set(streak[-3:])) == 1:
+            break
         if n and pause_s:
             sleep(pause_s)
         start = time.perf_counter()
@@ -125,6 +129,7 @@ def evaluate_full(
                 "motivo_da_recusa": f"{type(exc).__name__}: {str(exc)[:200]}",
             }
         elapsed = time.perf_counter() - start
+        streak = streak + [result["motivo_da_recusa"]] if result["status"] == "erro" else []
         cited = [article_key(f["source_id"], f["artigo"]) for f in result.get("fontes", [])]
         records.append(
             {
@@ -148,7 +153,11 @@ def evaluate_full(
     stages = sorted({s for r in records for s in r["tempos"]})
     summary = {
         "perguntas": len(records),
+        "avaliadas": len(records),
         "erros": [r["id"] for r in records if r["status"] == "erro"],
+        "primeiro_erro": next(
+            (r["motivo_da_recusa"] for r in records if r["status"] == "erro"), None
+        ),
         "taxa_resposta_dentro": rate([r["status"] == "answered" for r in inside]),
         "taxa_abstencao_fora": rate([r["status"] == "abstained" for r in outside]),
         "citou_artigo_esperado": rate([bool(r["citou_esperado"]) for r in answered_in]),

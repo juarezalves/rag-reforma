@@ -15,7 +15,7 @@ NENHUM = ("", "nenhum", "none")
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=PROJECT_ROOT / ".env", env_file_encoding="utf-8", extra="ignore"
+        env_file=PROJECT_ROOT / ".env", env_file_encoding="utf-8-sig", extra="ignore"
     )
 
     # Dados
@@ -88,5 +88,7 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     # Exporta o .env para o ambiente: as chaves dos provedores (GOOGLE_API_KEY, GROQ_API_KEY)
     # são lidas pelos SDKs direto de os.environ, não pelo Settings.
-    load_dotenv(PROJECT_ROOT / ".env", override=False)
+    # utf-8-sig: o Bloco de Notas do Windows pode gravar o .env com BOM, e sem isso a primeira
+    # variável do arquivo ganha um caractere invisível no nome e não é lida.
+    load_dotenv(PROJECT_ROOT / ".env", override=False, encoding="utf-8-sig")
     return Settings()
