@@ -50,8 +50,10 @@ class Settings(BaseSettings):
     gate_min_relevance: float = 0.05
     reranker_threads: int | None = 4
     rerank_max_chars: int = 600
-    # >0: além de porteiro, o reranker reordena os N primeiros trechos (mais lento).
-    rerank_candidates: int = 0
+    # >0: além de porteiro, o reranker reordena os N primeiros trechos. Medido no corpus
+    # inteiro (notebook Windows, 23/12/2026): reordenar 15 levou o artigo esperado para os 5
+    # primeiros em 89% das perguntas, contra 78% só com a ordem do BM25.
+    rerank_candidates: int = 15
 
     # Reescrita da pergunta pelo LLM quando o porteiro barra, com trava para fora do tema.
     max_rewrites: int = 1

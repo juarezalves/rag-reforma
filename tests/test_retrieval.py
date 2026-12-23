@@ -60,3 +60,14 @@ def test_hybrid_search_fuses_dense_results(sample_chunks):
     assert any("saúde" in h.chunk.texto for h in hits)
     assert OpenGate().relevance("x", hits) == 1.0
     assert OpenGate().relevance("x", []) == 0.0
+
+
+def test_repeated_terms_do_not_double_the_weight():
+    bm = BM25(["ano ano ano ano alíquota", "alíquota da CBS em 2026"])
+    assert bm.scores("alíquota CBS 2026 ano ano") == bm.scores("alíquota CBS 2026 ano")
+
+
+def test_year_does_not_pull_generic_terms(glossary):
+    expanded = glossary.expand("Qual a alíquota da CBS em 2026?")
+    assert expanded == "Qual a alíquota da CBS em 2026?"
+    assert "antes do fornecimento" in glossary.expand("Se o cliente pagar antes de eu prestar o serviço?")

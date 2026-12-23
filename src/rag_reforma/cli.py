@@ -114,7 +114,7 @@ def _comparar(args) -> None:
         load_sources(s.sources_file),
         gate=gate,
         dense_model=args.denso,
-        rerank_candidates=args.reordenar,
+        rerank_candidates=[int(n) for n in args.reordenar.split(",") if n.strip()],
     )
     print(format_table(result))
     best = result["variantes"][result["melhor"]]
@@ -192,7 +192,7 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("comparar", help="compara configurações de busca, sem LLM")
     p.add_argument("--porteiro", action="store_true", help="mede também o porteiro (mais lento)")
     p.add_argument("--denso", default=None, help="modelo denso do fastembed para testar junto")
-    p.add_argument("--reordenar", type=int, default=0, help="reranker reordena os N primeiros")
+    p.add_argument("--reordenar", default="", help="reranker reordena os N primeiros; ex.: 5,10,15")
     p.set_defaults(func=_comparar)
 
     p = sub.add_parser("gerar-exemplos", help="grava as respostas prontas da demo")

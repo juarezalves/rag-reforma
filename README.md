@@ -210,8 +210,22 @@ com um LLM falso e a demo de ponta a ponta no modo trechos.
 | Busca na amostra (teste de fumaça) | 34 artigos da LC 214 | artigo esperado entre os 5 primeiros em 31 de 31 perguntas cobertas pela amostra. Não vale como número do projeto: com 34 artigos, achar o certo é bem mais fácil do que com mais de 500 |
 | Leitura do Planalto | LC 214 compilada, EC 132, LC 227 | 575, 23 e 182 artigos; os saltos na LC 214 (217, 334, 494, 495 e 536) são artigos revogados ou vetados, conferidos no Planalto |
 | Busca e porteiro no corpus inteiro | `avaliar --sem-llm`, notebook Windows | artigo esperado entre os 5 primeiros em 78% das perguntas (entre os 30 primeiros em 92%), MRR 0,649; porteiro aprova 83% das perguntas da lei e, com a trava, 92% das de fora são recusadas sem chegar ao modelo; busca com porteiro em 1,9 s no p50 |
-| Comparação de configurações | `comparar` | a medir |
+| Comparação de configurações | `comparar --porteiro`, notebook Windows | tirar o texto citado, buscar só na LC 214 ou limitar partes por artigo mudou no máximo o MRR (0,649 para 0,668), sem mudar o hit@5. O vetor denso piorou (hit@5 0,583). O reranker reordenando os 15 primeiros levou o hit@5 a 0,889. As 3 perguntas sobre 2026 seguiam fora dos 30 primeiros por causa do glossário (veja abaixo) |
+| Glossário corrigido e reranker reordenando por padrão | `comparar` | a medir |
 | Avaliação completa | `avaliar` com Gemini gratuito | a medir |
+
+### O que a comparação ensinou
+
+- **Um sinônimo genérico estraga a busca.** O glossário tinha um grupo com "2026", "ano de
+  teste" e "fase de teste". Toda pergunta com o ano ganhava a palavra "ano" (duas vezes) na
+  consulta, e os artigos da transição, que repetem "ano" muitas vezes, passavam na frente dos
+  arts. 343 e 346, que dizem a alíquota de 2026 em uma frase. O grupo saiu, e um termo
+  repetido na consulta agora conta uma vez só.
+- **O problema era ordem, não achar.** O artigo certo estava entre os 30 primeiros em 92% das
+  perguntas. O reranker reordenando os primeiros resolveu boa parte; as hipóteses de ruído no
+  corpus (texto citado, outras normas, partes repetidas) quase não mexeram.
+- **O vetor denso pequeno atrapalhou.** O multilingual MiniLM não conhece o vocabulário da
+  lei e puxou artigos errados na fusão. Fica desligado.
 
 ## Limitações
 

@@ -81,7 +81,7 @@ def compare(
     sources: Sequence[Source],
     gate=None,
     dense_model: str | None = None,
-    rerank_candidates: int = 0,
+    rerank_candidates: Sequence[int] | int = (),
 ) -> dict:
     """Roda as variantes e devolve um resumo por variante e as perguntas que erraram na melhor.
 
@@ -134,18 +134,58 @@ def compare(
             f"{best.name} + denso", best.corpus, best.max_per_article, best.source_ids, dense=True
         )
         results[variant.name] = {"variante": variant.__dict__, **run(variant, dense_index)}
-    if rerank_candidates and gate is not None and hasattr(gate, "rerank"):
-        variant = Variant(
-            f"{best.name} + reranker reordena {rerank_candidates}",
-            best.corpus,
-            best.max_per_article,
-            best.source_ids,
-            rerank_candidates=rerank_candidates,
-        )
-        results[variant.name] = {"variante": variant.__dict__, **run(variant, indexes[best.corpus])}
+    if isinstance(rerank_candidates, int):
+        rerank_candidates = (rerank_candidates,) if rerank_candidates else ()
+    if gate is not None and hasattr(gate, "rerank"):
+        # As notas do reranker ficam em cache entre as variantes, então o tempo da rodada não
+        # vale como latência. O tempo de cada N é medido à parte, sem cache, em algumas
+        # perguntas (`tempo_sem_cache_s`, coluna s/perg).
+        for n in sorted(set(rerank_candidates)):
+            variant = Variant(
+                f"{best.name} + reranker reordena {n}",
+                best.corpus,
+                best.max_per_article,
+                best.source_ids,
+                rerank_candidates=n,
+            )
+            results[variant.name] = {
+                "variante": variant.__dict__,
+                **run(variant, indexes[best.corpus]),
+            }
+            results[variant.name]["resumo"]["tempo_sem_cache_s"] = _uncached_time(
+                gate, glossary, indexes[best.corpus], items, settings, variant
+            )
 
     best_name = max(results, key=lambda n: _score(results[n]["resumo"]))
     return {"melhor": best_name, "variantes": results}
+
+
+def _uncached_time(gate, glossary, index, items, settings, variant, sample: int = 6) -> float:
+    """Tempo médio de busca + reordenação + porteiro sem cache, em algumas perguntas."""
+    import time
+
+    retriever = Retriever(
+        index=index,
+        glossary=glossary,
+        gate=gate,
+        retrieve_k=settings.retrieve_k,
+        top_n=settings.top_n,
+        max_per_article=variant.max_per_article,
+        source_ids=variant.source_ids,
+        rerank_candidates=variant.rerank_candidates,
+    )
+    questions = [i.pergunta for i in items if i.in_scope][:sample]
+    saved = dict(getattr(gate, "_cache", {}))
+    if hasattr(gate, "_cache"):
+        gate._cache.clear()
+    start = time.perf_counter()
+    for q in questions:
+        _, hits = retriever.search(q)
+        retriever.judge(q, hits)
+    elapsed = (time.perf_counter() - start) / max(len(questions), 1)
+    if hasattr(gate, "_cache"):
+        gate._cache.update(saved)
+    return round(elapsed, 2)
 
 
 def misses(report: dict) -> list[dict]:
@@ -164,7 +204,7 @@ def misses(report: dict) -> list[dict]:
 
 
 def format_table(result: dict) -> str:
-    header = f"{'variante':42} {'hit@5':>6} {'hit@30':>7} {'MRR':>6} {'aprova':>7} {'recusa':>7}"
+    header = f"{'variante':42} {'hit@5':>6} {'hit@30':>7} {'MRR':>6} {'aprova':>7} {'recusa':>7} {'s/perg':>7}"
     lines = [header, "-" * len(header)]
 
     def fmt(x):
@@ -176,5 +216,6 @@ def format_table(result: dict) -> str:
         lines.append(
             f"{(name + mark)[:42]:42} {fmt(s['hit_at_k']):>6} {fmt(s['hit_at_30']):>7} "
             f"{fmt(s['mrr']):>6} {fmt(s['porteiro_aprova_dentro']):>7} {fmt(s['recusa_fora_sem_llm']):>7}"
+            f" {fmt(s.get('tempo_sem_cache_s', s['busca_p50_s'])):>7}"
         )
     return "\n".join(lines)

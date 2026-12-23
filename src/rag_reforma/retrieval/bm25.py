@@ -71,17 +71,19 @@ class BM25:
         self.idf = {t: math.log(1 + (n - f + 0.5) / (f + 0.5)) for t, f in df.items()}
 
     def scores(self, query: str) -> list[float]:
-        terms = Counter(self.tokenize(query))
+        # Cada termo conta uma vez: repetir um termo na pergunta (ou o glossário acrescentar o
+        # mesmo radical duas vezes) não pode dobrar o peso dele.
+        terms = set(self.tokenize(query))
         out = [0.0] * len(self.doc_tf)
         if not terms or not self.avgdl:
             return out
         for i, (tf, dl) in enumerate(zip(self.doc_tf, self.doc_len, strict=True)):
             norm = self.k1 * (1 - self.b + self.b * dl / self.avgdl)
             score = 0.0
-            for term, qtf in terms.items():
+            for term in terms:
                 f = tf.get(term)
                 if f:
-                    score += qtf * self.idf[term] * f * (self.k1 + 1) / (f + norm)
+                    score += self.idf[term] * f * (self.k1 + 1) / (f + norm)
             out[i] = score
         return out
 

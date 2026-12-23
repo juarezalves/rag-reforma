@@ -78,3 +78,26 @@ def test_compare_on_sample(tmp_path, sample_chunks):
     table = format_table(result)
     assert "hit@5" in table and result["melhor"] in table
     assert isinstance(misses(result["variantes"]["atual"]), list)
+
+
+class CachingGate(ReorderGate):
+    def __init__(self):
+        self._cache = {}
+
+    def rerank(self, query, hits, n):
+        self._cache[(query, "x")] = 1.0
+        return list(hits)
+
+
+def test_compare_reorder_variants_report_time(tmp_path, sample_chunks):
+    raw, corpus = tmp_path / "raw", tmp_path / "corpus"
+    raw.mkdir()
+    shutil.copy(FIXTURES / "lc214_amostra.html", raw / "lc214.html")
+    save_chunks(corpus / "lc214.jsonl", sample_chunks)
+    settings = Settings(raw_dir=raw, corpus_dir=corpus)
+    items = load_dataset(PROJECT_ROOT / "eval" / "perguntas.yaml")
+    result = compare(items, settings, load_sources(settings.sources_file), gate=CachingGate(), rerank_candidates=[10, 5])
+    reorder = [n for n in result["variantes"] if "reordena" in n]
+    assert [n.split()[-1] for n in reorder] == ["5", "10"]
+    assert all("tempo_sem_cache_s" in result["variantes"][n]["resumo"] for n in reorder)
+    assert "s/perg" in format_table(result)

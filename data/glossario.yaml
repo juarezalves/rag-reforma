@@ -1,5 +1,7 @@
 # Do jeito que se fala para o termo da lei. Quando a pergunta tem um termo de um grupo, os
 # outros termos do grupo entram na consulta do BM25. Edite à vontade: não depende de LLM.
+# Cuidado com termos genéricos: um grupo com "2026" acrescentava "ano" a toda pergunta com o
+# ano e empurrava os arts. 343 e 346 para fora dos 30 primeiros (medido em 23/12/2026).
 grupos:
   - [imposto do pecado, Imposto Seletivo, prejudiciais à saúde ou ao meio ambiente]
   - [cashback, dinheiro de volta, devolução do imposto, devolução personalizada, devolvidos, famílias de baixa renda]
@@ -11,7 +13,6 @@ grupos:
   - [clínica, consultório, médico, dentista, saúde, serviços de saúde]
   - [escola, curso, faculdade, educação, serviços de educação]
   - [advogado, advogados, contador, contabilistas, profissão regulamentada, conselho profissional, profissionais]
-  - [ano de teste, ano-teste, fase de teste, "2026"]
   - [motorista de aplicativo, Uber, entregador, aplicativo, transporte privado individual de passageiros, entrega de bens, plataformas digitais]
   - [plataforma, plataformas digitais, marketplace]
   - [crédito, créditos, aproveitar crédito, apropriação de créditos, não cumulatividade]
@@ -26,7 +27,7 @@ grupos:
   - [PIS, Cofins, Contribuição para o PIS, contribuições]
   - [ISS, Imposto sobre Serviços, município, municipal]
   - [ICMS, estadual, Estados]
-  - [pagar adiantado, pagamento antecipado, antes do fornecimento, antecipações]
+  - [pagar antes, pagou antes, pagar adiantado, adiantado, adiantamento, pagamento antecipado, antes do fornecimento, antecipações]
   - [onde é cobrado, local da operação, destino]
   - [todo mês, mensal, período de apuração]
   - [alíquota cheia, alíquota padrão, alíquotas de referência, resolução do Senado Federal]
