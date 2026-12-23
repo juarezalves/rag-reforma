@@ -77,12 +77,15 @@ def make_llm(settings: Settings):
         )
     from langchain.chat_models import init_chat_model
 
-    return init_chat_model(
+    from rag_reforma.llm import RetryingLLM
+
+    llm = init_chat_model(
         settings.llm_model,
         temperature=settings.llm_temperature,
         timeout=settings.llm_timeout_s,
-        max_retries=1,
+        max_retries=0,  # as novas tentativas ficam com o RetryingLLM, que espera mais
     )
+    return RetryingLLM(llm, waits=settings.retry_waits)
 
 
 PROVIDER_SETUP = {

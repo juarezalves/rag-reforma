@@ -26,6 +26,8 @@ try:
             os.environ.setdefault(key, value)
 except Exception:  # sem secrets.toml local: segue com o .env
     pass
+# Na demo, uma nova tentativa curta quando o modelo está sobrecarregado; depois, modo trechos.
+os.environ.setdefault("LLM_RETRY_WAITS", "3")
 
 from rag_reforma.config import get_settings  # noqa: E402
 from rag_reforma.demo import DailyQuota, decide_mode, load_examples, load_ready_answers  # noqa: E402

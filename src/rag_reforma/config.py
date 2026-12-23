@@ -63,6 +63,13 @@ class Settings(BaseSettings):
     llm_model: str | None = None
     llm_temperature: float = 0.0
     llm_timeout_s: float = 30.0
+    # Esperas (s) antes de tentar de novo quando o provedor responde 503/429. A demo usa só a
+    # primeira, para ninguém ficar esperando; a avaliação usa todas.
+    llm_retry_waits: str = "5,15,30"
+
+    @property
+    def retry_waits(self) -> tuple[float, ...]:
+        return tuple(float(x) for x in self.llm_retry_waits.split(",") if x.strip())
 
     # Demo pública
     demo_daily_limit: int = 100

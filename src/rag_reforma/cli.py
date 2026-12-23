@@ -109,6 +109,9 @@ def _avaliar(args) -> None:
     from rag_reforma.service import ask, get_retriever
 
     items = load_dataset(PROJECT_ROOT / "eval" / "perguntas.yaml")
+    if args.ids:
+        wanted = {x.strip() for x in args.ids.split(",") if x.strip()}
+        items = [i for i in items if i.id in wanted]
     if args.limite:
         items = items[: args.limite]
     if args.sem_llm:
@@ -126,7 +129,40 @@ def _avaliar(args) -> None:
         print("\nArtigo esperado fora dos 5 primeiros:")
         for m in misses(report):
             print(f"  {m['id']}: posição em 30 = {m['posicao_em_30']}; veio {m['encontrados']}")
+    else:
+        _print_full_details(report)
     print(f"\nRelatório completo: {path.relative_to(PROJECT_ROOT)}")
+
+
+def _print_full_details(report: dict) -> None:
+    """O que olhar a seguir: recusas dentro do tema, respostas fora e frases cortadas."""
+    rows = report["perguntas"]
+    refused = [r for r in rows if r["escopo"] == "dentro" and r["status"] != "answered"]
+    if refused:
+        print("\nDentro do tema e sem resposta:")
+        for r in refused:
+            print(f"  {r['id']} ({r['status']}): {r['motivo_da_recusa']}")
+            print(f"      {r['pergunta']}")
+    wrong = [
+        r
+        for r in rows
+        if r["escopo"] == "dentro"
+        and r["status"] == "answered"
+        and r.get("citou_esperado") is False
+    ]
+    if wrong:
+        print("\nRespondidas sem citar o artigo esperado:")
+        for r in wrong:
+            print(f"  {r['id']}: citou {r['artigos_citados']}")
+    for r in rows:
+        if r["escopo"] == "fora" and r["status"] == "answered":
+            print(f"\nFora do tema e respondida: {r['id']}: {r['resposta'][:200]}")
+    cut = [r for r in rows if r["frases_cortadas"]]
+    if cut:
+        print("\nFrases cortadas pelas travas:")
+        for r in cut:
+            for line in r["frases_cortadas"]:
+                print(f"  {r['id']}: {line[:200]}")
 
 
 def _comparar(args) -> None:
@@ -221,6 +257,7 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("avaliar", help="roda o conjunto de avaliação")
     p.add_argument("--sem-llm", action="store_true", help="só busca, porteiro e travas")
     p.add_argument("--limite", type=int, default=0, help="avalia só as N primeiras perguntas")
+    p.add_argument("--ids", default="", help="avalia só estas perguntas, ex.: d16,d17,d27")
     p.add_argument(
         "--pausa",
         type=float,

@@ -9,11 +9,12 @@ caso específico ("vale a pena sair do Simples?"), ele recusa e indica um contad
 > hospedagem). Mesma arquitetura do [rag-acai](https://github.com/juarezalves/rag-acai),
 > adaptada para texto de lei.
 
-**Medido até agora** (sem modelo, nas 48 perguntas do [conjunto de avaliação](eval/perguntas.yaml)):
-a trava de planejamento tributário barrou os 5 pedidos de planejamento ou sonegação e não
-barrou nenhuma das 36 perguntas sobre a lei. Os números de busca e de resposta no corpus
-inteiro ainda não foram medidos: o texto da lei é baixado do Planalto na primeira execução,
-e a primeira rodada completa fica registrada em [Resultados](#resultados).
+**Resultado medido** nas 48 perguntas do [conjunto de avaliação](eval/perguntas.yaml), com o
+Gemini do plano gratuito, num notebook Windows: respondeu com o artigo da lei 30 das 36
+perguntas sobre a reforma (3 das outras 6 nem chegaram ao modelo, que estava sobrecarregado)
+e recusou as 12 de fora, incluindo os 5 pedidos de planejamento tributário. Das respostas,
+97% citam o artigo esperado, em 6,7 s por pergunta no p50. O caminho até aqui está em
+[Resultados](#resultados).
 
 ## O problema
 
@@ -212,8 +213,7 @@ com um LLM falso e a demo de ponta a ponta no modo trechos.
 | Leitura do Planalto | LC 214 compilada, EC 132, LC 227 | 575, 23 e 182 artigos; os saltos na LC 214 (217, 334, 494, 495 e 536) são artigos revogados ou vetados, conferidos no Planalto |
 | Busca e porteiro no corpus inteiro | `avaliar --sem-llm`, notebook Windows | artigo esperado entre os 5 primeiros em 78% das perguntas (entre os 30 primeiros em 92%), MRR 0,649; porteiro aprova 83% das perguntas da lei e, com a trava, 92% das de fora são recusadas sem chegar ao modelo; busca com porteiro em 1,9 s no p50 |
 | Comparação de configurações | `comparar --porteiro`, notebook Windows | tirar o texto citado, buscar só na LC 214 ou limitar partes por artigo mudou no máximo o MRR (0,649 para 0,668), sem mudar o hit@5. O vetor denso piorou (hit@5 0,583). O reranker reordenando os 15 primeiros levou o hit@5 a 0,889. As 3 perguntas sobre 2026 seguiam fora dos 30 primeiros por causa do glossário (veja abaixo) |
-| Glossário corrigido e reranker reordenando por padrão | `comparar` | a medir |
-| Avaliação completa | `avaliar` com Gemini gratuito | a medir |
+| Avaliação completa | `avaliar` com Gemini gratuito (gemini-3.5-flash-lite), notebook Windows, 23/12/2026 | 30 de 36 perguntas da lei respondidas; 3 das 6 restantes não chegaram ao modelo (503, alta demanda do Gemini) e 3 foram recusas. 12 de 12 perguntas de fora recusadas. Das respostas, 97% citam o artigo esperado e nenhuma frase precisou ser cortada pelas travas. Latência p50 6,7 s (busca com reranker 4,5 s, geração 2,5 s) |
 
 ### O que a comparação ensinou
 
