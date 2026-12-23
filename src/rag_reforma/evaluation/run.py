@@ -139,6 +139,8 @@ def evaluate_full(
                 "status": result["status"],
                 "resposta": result["resposta"],
                 "artigos_citados": cited,
+                "contexto": result.get("contexto", []),
+                "relevancia": result.get("relevancia"),
                 "citou_esperado": bool(set(cited) & set(item.artigos)) if item.in_scope else None,
                 "motivo_da_recusa": result.get("motivo_da_recusa"),
                 "frases_cortadas": result.get("frases_cortadas", []),

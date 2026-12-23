@@ -143,6 +143,10 @@ def _print_full_details(report: dict) -> None:
         for r in refused:
             print(f"  {r['id']} ({r['status']}): {r['motivo_da_recusa']}")
             print(f"      {r['pergunta']}")
+            if r.get("contexto"):
+                print(f"      trechos enviados ao modelo: {', '.join(r['contexto'])}")
+            elif r.get("relevancia") is not None:
+                print(f"      nenhum trecho foi ao modelo (porteiro: {r['relevancia']})")
     wrong = [
         r
         for r in rows

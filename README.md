@@ -214,6 +214,8 @@ com um LLM falso e a demo de ponta a ponta no modo trechos.
 | Busca e porteiro no corpus inteiro | `avaliar --sem-llm`, notebook Windows | artigo esperado entre os 5 primeiros em 78% das perguntas (entre os 30 primeiros em 92%), MRR 0,649; porteiro aprova 83% das perguntas da lei e, com a trava, 92% das de fora são recusadas sem chegar ao modelo; busca com porteiro em 1,9 s no p50 |
 | Comparação de configurações | `comparar --porteiro`, notebook Windows | tirar o texto citado, buscar só na LC 214 ou limitar partes por artigo mudou no máximo o MRR (0,649 para 0,668), sem mudar o hit@5. O vetor denso piorou (hit@5 0,583). O reranker reordenando os 15 primeiros levou o hit@5 a 0,889. As 3 perguntas sobre 2026 seguiam fora dos 30 primeiros por causa do glossário (veja abaixo) |
 | Avaliação completa | `avaliar` com Gemini gratuito (gemini-3.5-flash-lite), notebook Windows, 23/12/2026 | 30 de 36 perguntas da lei respondidas; 3 das 6 restantes não chegaram ao modelo (503, alta demanda do Gemini) e 3 foram recusas. 12 de 12 perguntas de fora recusadas. Das respostas, 97% citam o artigo esperado e nenhuma frase precisou ser cortada pelas travas. Latência p50 6,7 s (busca com reranker 4,5 s, geração 2,5 s) |
+| Avaliação completa com novas tentativas | idem, v6 | sem erros de rede: 33 de 36 perguntas da lei respondidas (92%), 12 de 12 de fora recusadas, 97% citando o artigo esperado. O d07 citou o art. 408, que também responde (o gabarito passou a aceitar). Recusas: d02 e d29 (o modelo achou que os trechos não respondiam) e d10 (a reescrita julgou fora do tema). p50 6,8 s; o p95 de 24 s vem das esperas quando o Gemini estava sobrecarregado |
+| Prompts de resposta e de reescrita ajustados | `avaliar` | a medir |
 
 ### O que a comparação ensinou
 
@@ -225,6 +227,11 @@ com um LLM falso e a demo de ponta a ponta no modo trechos.
 - **O problema era ordem, não achar.** O artigo certo estava entre os 30 primeiros em 92% das
   perguntas. O reranker reordenando os primeiros resolveu boa parte; as hipóteses de ruído no
   corpus (texto citado, outras normas, partes repetidas) quase não mexeram.
+- **O modelo recusava pergunta do dia a dia.** "Livraria vai pagar IBS e CBS?" e "em 2026 vou
+  pagar de verdade?" voltaram "não sei", e "motorista de aplicativo pode ser
+  nanoempreendedor?" foi julgada fora do tema pela reescrita, que não sabia que esse é um tema
+  da reforma. O prompt de resposta agora manda responder a parte que os trechos cobrem, e o
+  da reescrita lista os temas e só recusa o que é claramente de outro assunto.
 - **O vetor denso pequeno atrapalhou.** O multilingual MiniLM não conhece o vocabulário da
   lei e puxou artigos errados na fusão. Fica desligado.
 

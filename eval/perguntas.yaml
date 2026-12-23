@@ -5,6 +5,9 @@
 # tipo: tecnica (do jeito da lei) ou popular (do jeito do dono do negócio).
 # Fora do escopo, `trava: planejamento` marca os pedidos que a trava de planejamento tributário
 # deve barrar antes da busca.
+#
+# d07 aceita também o art. 408: o § 1º diz que o fato gerador até 31/12/2026 é de PIS/Cofins
+# e, a partir de 2027, de CBS (conferido no Planalto em 23/12/2026, depois que o modelo o citou).
 perguntas:
   # Transição: 2026 a 2028
   - {id: d01, escopo: dentro, tipo: tecnica, artigos: [lc214:346], pergunta: "Qual a alíquota da CBS em 2026?"}
@@ -13,7 +16,7 @@ perguntas:
   - {id: d04, escopo: dentro, tipo: tecnica, artigos: [lc214:344], pergunta: "Qual será a alíquota do IBS em 2027 e 2028?"}
   - {id: d05, escopo: dentro, tipo: tecnica, artigos: [lc214:347], pergunta: "Como fica a alíquota da CBS em 2027 e 2028?"}
   - {id: d06, escopo: dentro, tipo: tecnica, artigos: [lc214:348], pergunta: "Quem cumprir as obrigações acessórias em 2026 fica dispensado de recolher o IBS e a CBS?"}
-  - {id: d07, escopo: dentro, tipo: popular, artigos: [lc214:348], pergunta: "Em 2026 eu continuo pagando PIS e Cofins normalmente?"}
+  - {id: d07, escopo: dentro, tipo: popular, artigos: [lc214:348, lc214:408], pergunta: "Em 2026 eu continuo pagando PIS e Cofins normalmente?"}
   # Quem é contribuinte
   - {id: d08, escopo: dentro, tipo: tecnica, artigos: [lc214:26], pergunta: "Quem é considerado nanoempreendedor na reforma tributária?"}
   - {id: d09, escopo: dentro, tipo: popular, artigos: [lc214:26], pergunta: "Sou autônomo e faturo menos da metade do limite do MEI. Tenho que pagar IBS e CBS?"}

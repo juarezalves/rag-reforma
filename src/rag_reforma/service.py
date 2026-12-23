@@ -190,6 +190,8 @@ def ask(question: str, graph=None) -> dict[str, Any]:
         "relevancia": round(state.get("top_score", 0.0), 3),
         "motivo_da_recusa": state.get("abstain_reason"),
         "frases_cortadas": state.get("removed", []),
+        # Artigos que foram ao LLM: separa erro de busca (artigo não veio) de erro de resposta.
+        "contexto": [f"{h.chunk.source_id}:{h.chunk.artigo}" for h in state.get("context", [])],
         "tempos": {k: round(v, 3) for k, v in state.get("timings", {}).items()},
     }
 

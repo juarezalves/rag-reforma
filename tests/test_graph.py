@@ -74,3 +74,16 @@ def test_hit_type(retriever):
     _, candidates = retriever.search("nanoempreendedor")
     assert isinstance(candidates[0], Hit)
     assert candidates[0].chunk.artigo == "26"
+
+
+def test_ask_reports_context_articles(retriever, fake_llm):
+    result = run(retriever, fake_llm("NAO_SEI"), "Qual a alíquota da CBS em 2026?")
+    assert "lc214:346" in result["contexto"]
+
+
+def test_rewrite_prompt_keeps_reform_topics_in_scope():
+    from rag_reforma.graph.prompts import ANSWER_SYSTEM, REWRITE_SYSTEM
+
+    assert "motoristas e entregadores de aplicativo" in REWRITE_SYSTEM
+    assert "Na dúvida, reescreva" in REWRITE_SYSTEM
+    assert "só quando nenhum trecho trata do assunto" in ANSWER_SYSTEM
