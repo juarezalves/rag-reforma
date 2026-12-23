@@ -1,6 +1,6 @@
 # Tira-dúvidas da reforma tributária: IBS, CBS e Imposto Seletivo com a LC 214/2025
 
-**[Abrir a demo](https://kiwjudfe7kef7ys5w3wusr.streamlit.app)** · gratuita, sem cadastro
+**[Abrir a demo](https://reforma-tributaria-ibs-cbs.streamlit.app/)** · gratuita, sem cadastro
 
 Um assistente de código aberto (RAG) que responde dúvidas de pequenos negócios e prestadores
 de serviço sobre a reforma tributária do consumo: IBS, CBS, Imposto Seletivo, Simples
