@@ -1,6 +1,7 @@
 # Tira-dúvidas da reforma tributária: IBS, CBS e Imposto Seletivo com a LC 214/2025
 
-**[Abrir a demo](https://reforma-tributaria-ibs-cbs.streamlit.app/)** · gratuita, sem cadastro
+**[Abrir a demo](https://reforma-tributaria-ibs-cbs.streamlit.app/)** · gratuita, sem cadastro  
+**[Usar como skill no seu agente](https://www.agensi.io/skills/reforma-tribut-ria-ibs-e-cbs-com-cita-o-do-artigo)** · grátis na Agensi, para Claude Code, Codex, Cursor e outros
 
 Um assistente de código aberto (RAG) que responde dúvidas de pequenos negócios e prestadores
 de serviço sobre a reforma tributária do consumo: IBS, CBS, Imposto Seletivo, Simples
@@ -211,6 +212,15 @@ No GitHub: Settings > Pages > Deploy from a branch > `main` e pasta `/docs`. O e
 Para publicar: crie o app no Streamlit Community Cloud apontando para este repositório e o
 arquivo `streamlit_app.py`, e cole em Settings > Secrets o conteúdo de
 [`.streamlit/secrets.toml.example`](.streamlit/secrets.toml.example) com a sua chave.
+
+## Skill para agentes
+
+O mesmo assistente está publicado como skill grátis no marketplace
+[Agensi](https://www.agensi.io/skills/reforma-tribut-ria-ibs-e-cbs-com-cita-o-do-artigo), no padrão SKILL.md, para rodar dentro do Claude Code, do Codex CLI, do
+Cursor e de outros agentes. O próprio agente faz o papel do LLM: a skill traz o texto das três
+normas, a busca BM25 com o glossário, a trava de planejamento e um conferidor que exige que
+cada alíquota, valor ou ano da resposta esteja escrito no artigo citado. Roda só com Python
+3.9+, sem rede, sem chave de API e sem instalar nada.
 
 ## Avaliação
 
